@@ -65,6 +65,23 @@ svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 .gbar.act{fill:var(--act);stroke:var(--actb);stroke-width:2}
 .gbar.done{fill:var(--done);stroke:var(--s3)}
 @media (prefers-reduced-motion:reduce){.flow{animation:none}}
+
+/* resource estimator */
+h3{font-size:.92rem;margin:14px 0 6px}
+.inp{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end}
+.inp label{display:flex;flex-direction:column;gap:3px}
+.inp input{width:84px;min-height:34px;border:1px solid var(--border);border-radius:7px;padding:4px 8px;font:inherit}
+table{border-collapse:collapse;width:100%;font-size:.84rem}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th{font-weight:700;color:var(--muted);border-bottom:1.5px solid var(--border)}
+td.l,th.l{text-align:left;white-space:normal}
+tr.grp td{background:#eef2f6;font-weight:700;text-align:left}
+tr.sub td{font-weight:700;border-bottom:1.5px solid var(--border)}
+tr.tot td{font-weight:800;background:var(--accentbg)}
+td.win{color:var(--s3);font-weight:800}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:22px}
+@media (max-width:980px){.grid2{grid-template-columns:1fr}}
+.tw{overflow-x:auto}
 </style>
 </head>
 <body>
@@ -99,6 +116,47 @@ svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
     <h2>Membrane voltage over time steps</h2>
     <svg id="trace" viewBox="0 0 1280 230" role="img" aria-label="Voltage traces of the three neurons"></svg>
     <p class="note muted" style="margin:6px 0 0">Stand-in neuron (leak + constant drive, reset after a spike); inhibitory synapses, E<sub>syn</sub> = −62.5 mV. Orange ticks are spikes; the dashed line is the current step.</p>
+  </section>
+
+  <section class="section" id="res">
+    <h2>Resource usage: flip-flops, LUTs and distributed RAM</h2>
+    <div class="inp">
+      <label class="lbl">Neurons N<input type="number" id="rN" min="2" max="1024" value="32"></label>
+      <label class="lbl">Synapses / neuron S<input type="number" id="rS" min="1" max="64" value="8"></label>
+      <label class="lbl">Synapse hardware<select id="rHw"><option value="par">Parallel slots</option><option value="shr">One shared unit</option></select></label>
+      <label class="lbl">Number format<select id="rFmt"><option value="fix">Fixed point, sized from range</option><option value="fp">FP32 (current RTL)</option></select></label>
+      <label class="lbl">Fraction bits<select id="rF"></select></label>
+      <label class="lbl">Neuron-state width<select id="rVw"><option>16</option><option>24</option><option selected>32</option></select></label>
+      <label class="lbl">Spikes per step K<input type="number" id="rK" min="0" max="1024" value="32"></label>
+      <label class="lbl">Matt: FIFO depth<input type="number" id="rD" min="1" max="1024" value="32"></label>
+      <label class="lbl">Matt: listener pipe P<input type="number" id="rP" min="0" max="64" value="2"></label>
+    </div>
+    <div class="grid2">
+      <div>
+        <h3>Bit widths from the range of h, g, h′, g′</h3>
+        <div class="tw"><table id="tBits"></table></div>
+        <p class="note muted" id="bitNote"></p>
+      </div>
+      <div>
+        <h3>Head to head: spike delivery only (what Matt's table counts)</h3>
+        <div class="tw"><table id="tVs"></table></div>
+        <p class="note muted" id="vsNote"></p>
+      </div>
+    </div>
+    <h3>Our design, block by block</h3>
+    <div class="tw"><table id="tRes"></table></div>
+    <details style="margin-top:10px"><summary class="note"><b>How these numbers are estimated</b></summary>
+      <ul class="note">
+        <li><b>Storage only.</b> Arithmetic units (multipliers, adders, DSPs) are not counted, the same as Matt's table. Distributed RAM is LUTRAM: LUTs in SLICEM used as memory. Flip-flops are separate registers; both are listed.</li>
+        <li><b>Parallel slots</b> read every slot every cycle, so all synapse state, config and src_id sit in flip-flops. <b>One shared unit</b> reads one slot per cycle, so each core keeps them in a small S-deep LUTRAM, packed as RAM32M16 (8 LUTs per 32×14 b) or RAM64M8 (8 LUTs per 64×7 b) simple dual-port.</li>
+        <li><b>AP select</b> is a 1-bit N:1 mux, about ⌈N/4⌉ LUT6 using the CLB's F7/F8/F9 muxes. The spike vector is 2N flip-flops plus 1 LUT per S_next bit (set on compare, clear on swap).</li>
+        <li><b>Ranges.</b> h and g are never negative. With a spike every step, h settles at k<sub>h</sub>/(1−a<sub>r</sub>) = h₀ and g at Δt·h₀/(1−a<sub>d</sub>) = h₀·τ<sub>decay</sub>, so these bounds hold for any spike train. h′ and g′ become h and g on commit, so they share the widths. The auto fraction width is the smallest that keeps V within 0.01 mV of the float model with identical spike times over 600 steps of the 3-neuron demo.</li>
+        <li><b>Synapse config</b> per slot: ḡf and E<sub>syn</sub> (16 b fixed, 32 b in FP32), and src_id (⌈log₂N⌉ b). a<sub>r</sub>, k<sub>h</sub>, a<sub>d</sub> are shared per core and not counted. <b>Neuron state</b> per core: V, m<sub>ion</sub>×9, h<sub>ion</sub>×5 and their next-state copies, 30 values.</li>
+        <li><b>Matt's numbers</b> are his table at N = 32, S = 8, depth 32 (708 LUT, ≈2100 FF, 192 b LUTRAM), scaled with a fit: handlers 3N LUT + N FF; FIFO 36 LUT + 20 FF + depth×(⌈log₂N⌉+1) b; listeners N·(2S+2) LUT + N·S·(⌈log₂N⌉+3) FF. Check the scaling with Matt.</li>
+        <li><b>Cycles.</b> Ours: the cycle count of the schedule above with S slots; the spike vector costs nothing extra at any K. Matt's: same core, but the FIFO hands out one spike ID per cycle from c1 and the listeners take P cycles, so the last h′ finishes at K+P+2 and the step needs at least K+P+3 cycles.</li>
+        <li>KR260 (K26, XCK26) totals used for %: 117,120 LUTs (57,600 can be LUTRAM), 234,240 FFs.</li>
+      </ul>
+    </details>
   </section>
 </div>
 
@@ -360,6 +418,94 @@ document.addEventListener("keydown",e=>{
   else if(e.key==="ArrowLeft"){e.preventDefault();$("bPrev").click();}
   else if(e.key===" "&&e.target.tagName!=="BUTTON"){e.preventDefault();play();}
 });
+
+// ---------- resource estimator ----------
+const K26={LUT:117120,FF:234240,LRAM:57600};
+const clog2=x=>x<=1?0:Math.ceil(Math.log2(x));
+const idw=n=>Math.max(1,clog2(n));
+function muxL(n){if(n<=1)return 0;let l=Math.ceil(n/4);if(n>32)l+=Math.ceil(Math.ceil(n/32)/4);return l;}
+function lram(w,D){return D<=32?8*Math.ceil(w/14):Math.ceil(D/64)*8*Math.ceil(w/7);}
+const ibits=x=>Math.max(0,Math.floor(Math.log2(x))+1);
+const HB=KH/(1-AR), GB=DT*HB/(1-AD), IBH=ibits(HB), IBG=ibits(GB);
+let obsH=0,obsG=0;for(const r of sim)for(const n of r.n)for(const sl of n.sl){obsH=Math.max(obsH,sl.h,sl.hp);obsG=Math.max(obsG,sl.g,sl.gp);}
+function qSim(f){
+  const sc=2**f, q=(x,i)=>Math.min(2**i-1/sc,Math.max(0,Math.round(x*sc)/sc));
+  let V=[-60,-58,-62], h=[[0,0],[0,0],[0,0]], g=[[0,0],[0,0],[0,0]], Sv=[0,0,0], err=0, mis=0;
+  for(let t=0;t<NSTEPS;t++){
+    const Sn=[0,0,0], nh=[[0,0],[0,0],[0,0]], ng=[[0,0],[0,0],[0,0]], nV=[0,0,0];
+    for(let i=0;i<N;i++){
+      let Is=0;
+      for(let k=0;k<2;k++){const ap=Sv[SRC[i][k]];nh[i][k]=q(AR*h[i][k]+(ap?KH:0),IBH);ng[i][k]=q(AD*g[i][k]+DT*h[i][k],IBG);Is+=GBF*ng[i][k]*(V[i]-ESYN);}
+      const Vp=V[i]+KV*(GL*(V[i]-EL)-DRIVE[i]+Is), sp=(Vp>=VTH&&V[i]<VTH)?1:0;
+      Sn[i]=sp;nV[i]=sp?VRST:Vp;
+      err=Math.max(err,Math.abs(V[i]-sim[t].n[i].V));if(sp!==sim[t].n[i].spk)mis++;
+    }
+    V=nV;h=nh;g=ng;Sv=Sn;
+  }
+  return{err,mis};
+}
+const QERR={};let AUTOF=24;
+for(let f=2;f<=24;f++)QERR[f]=qSim(f);
+for(let f=2;f<=24;f++)if(QERR[f].err<0.01&&QERR[f].mis===0){AUTOF=f;break;}
+$("rF").innerHTML=`<option value="auto">auto (${AUTOF})</option>`+Array.from({length:23},(_,k)=>k+2).map(f=>`<option value="${f}">${f}</option>`).join("");
+const nf=x=>Math.round(x).toLocaleString("en-US");
+const pct=(x,t)=>(100*x/t).toFixed(x/t<0.01?2:1)+"%";
+function renderRes(){
+  const num=(id,lo,hi)=>{let v=Math.round(+$(id).value);if(!isFinite(v))v=lo;return Math.min(hi,Math.max(lo,v));};
+  const Nn=num("rN",2,1024), Sn=num("rS",1,64), K=Math.min(Nn,num("rK",0,1024)), D=num("rD",1,1024), P=num("rP",0,64);
+  const hw=$("rHw").value, fp=$("rFmt").value==="fp", f=$("rF").value==="auto"?AUTOF:+$("rF").value, vw=+$("rVw").value;
+  $("rF").disabled=fp;
+  const wh=fp?32:IBH+f, wg=fp?32:IBG+f, cw=fp?32:16, iw=idw(Nn);
+  // bit widths
+  const br=(n,b,o,ib,w)=>`<tr><td class="l">${n}</td><td>0 … ${fmt(b,2)}</td><td>${fmt(o,3)}</td><td>${fp?"FP32":ib}</td><td>${fp?"–":f}</td><td><b>${w}</b></td></tr>`;
+  $("tBits").innerHTML=`<tr><th class="l">Value</th><th>Bound</th><th>Seen max</th><th>Int bits</th><th>Frac bits</th><th>Width</th></tr>`+
+    br("h",HB,obsH,IBH,wh)+br("h′ (becomes h)",HB,obsH,IBH,wh)+br("g",GB,obsG,IBG,wg)+br("g′ (becomes g)",GB,obsG,IBG,wg);
+  const qe=QERR[f];
+  $("bitNote").innerHTML=fp?"FP32 covers the range with room to spare; 32 b per value.":
+    `Unsigned fixed point, no sign bit (h, g ≥ 0). With ${f} fraction bits (resolution ${(2**-f).toExponential(1)}), V stays within ${qe.err<1e-4?qe.err.toExponential(1):qe.err.toFixed(4)} mV of the float model${qe.mis?`, but <b>${qe.mis} spike times change</b>`:" and every spike lands on the same step"} (3-neuron demo, 600 steps). Per slot: h, g, h′, g′ = ${2*wh+2*wg} b.`;
+  // our design, block by block
+  const R=[];
+  const add=(g,n,l,ff,mem,mb)=>R.push({g,n,l,ff,mem,mb});
+  add("d",`Spike vector: S_prev + S_next (${Nn} b each)`,Nn,2*Nn,"none",0);
+  if(hw==="par"){
+    add("d",`AP select: 1-bit ${Nn}:1 mux × ${Nn*Sn} slots`,Nn*Sn*muxL(Nn),0,"none",0);
+    add("d",`src_id (${iw} b) × ${Nn*Sn} slots`,0,Nn*Sn*iw,"FF",0);
+    add("c",`Synapse state h, g, h′, g′ (${2*wh+2*wg} b) × ${Nn*Sn}`,0,Nn*Sn*(2*wh+2*wg),"FF",0);
+    add("c",`Synapse config ḡf, E_syn (${2*cw} b) × ${Nn*Sn}`,0,Nn*Sn*2*cw,"FF",0);
+  }else{
+    const sw=2*wh+2*wg+2*cw;
+    add("d",`AP select: 1-bit ${Nn}:1 mux × ${Nn} cores`,Nn*muxL(Nn),0,"none",0);
+    add("d",`Slot counter (${Math.max(1,clog2(Sn))} b) × ${Nn}`,Nn*Math.max(1,clog2(Sn)),Nn*Math.max(1,clog2(Sn)),"none",0);
+    add("d",`src_id RAM: ${Sn} × ${iw} b, × ${Nn} cores`,Nn*lram(iw,Sn),0,"LUTRAM",Nn*Sn*iw);
+    add("c",`Synapse RAM: h, g, h′, g′, ḡf, E_syn = ${Sn} × ${sw} b, × ${Nn} cores`,Nn*lram(sw,Sn),0,"LUTRAM",Nn*Sn*sw);
+  }
+  add("c",`Neuron state: V, m×9, h×5 + next state (30 × ${vw} b) × ${Nn}`,0,Nn*30*vw,"FF",0);
+  const sum=g=>R.filter(r=>!g||r.g===g).reduce((a,r)=>({l:a.l+r.l,ff:a.ff+r.ff,mb:a.mb+r.mb,lr:a.lr+(r.mem==="LUTRAM"?r.l:0)}),{l:0,ff:0,mb:0,lr:0});
+  const row=r=>`<tr><td class="l">${r.n}</td><td>${nf(r.l)}</td><td>${nf(r.ff)}</td><td class="l">${r.mem==="LUTRAM"?nf(r.mb)+" b (LUTRAM)":r.mem}</td></tr>`;
+  const subr=(n,t)=>`<tr class="sub"><td class="l">${n}</td><td>${nf(t.l)}</td><td>${nf(t.ff)}</td><td class="l">${t.mb?nf(t.mb)+" b LUTRAM":"–"}</td></tr>`;
+  const T=sum(), Td=sum("d"), Tc=sum("c");
+  $("tRes").innerHTML=`<tr><th class="l">Block</th><th>LUTs</th><th>FFs</th><th class="l">Memory</th></tr>`+
+    `<tr class="grp"><td colspan="4">Spike delivery</td></tr>`+R.filter(r=>r.g==="d").map(row).join("")+subr("Spike delivery subtotal",Td)+
+    `<tr class="grp"><td colspan="4">Neuron core storage</td></tr>`+R.filter(r=>r.g==="c").map(row).join("")+subr("Neuron core subtotal",Tc)+
+    `<tr class="tot"><td class="l">Total</td><td>≈${nf(T.l)}</td><td>≈${nf(T.ff)}</td><td class="l">BRAM 0, DSP 0 (storage only)</td></tr>`+
+    `<tr><td class="l muted">Share of the KR260's K26</td><td>${pct(T.l,K26.LUT)}</td><td>${pct(T.ff,K26.FF)}</td><td class="l">${T.lr?nf(T.lr)+" LUTRAM LUTs = "+pct(T.lr,K26.LRAM)+" of LUTRAM-capable":"no LUTRAM"}</td></tr>`;
+  // head to head
+  const Lp=schedule("par",Sn).L, Ls=schedule("shr",Sn).L, im=iw+1;
+  const V=[
+    {n:"Ours: spike vector + parallel slots",L:Lp,l:Nn+Nn*Sn*muxL(Nn),ff:2*Nn+Nn*Sn*iw,mb:0},
+    {n:"Ours: spike vector + one shared unit",L:Ls,l:Nn+Nn*muxL(Nn)+Nn*Math.max(1,clog2(Sn))+Nn*lram(iw,Sn),ff:2*Nn+Nn*Math.max(1,clog2(Sn)),mb:Nn*Sn*iw},
+    {n:"Matt: handlers + FIFO + listeners",L:Math.max(Lp,K+P+3),l:3*Nn+36+Nn*(2*Sn+2),ff:Nn+20+Nn*Sn*(im+2),mb:D*im},
+  ];
+  const best=k=>Math.min(...V.map(v=>v[k]));
+  const c=(v,k,t)=>`<td class="${v[k]===best(k)?"win":""}">${t}</td>`;
+  $("tVs").innerHTML=`<tr><th class="l">Design</th><th>cycles / step<br>at K = ${K}</th><th>LUTs</th><th>FFs</th><th>LUTRAM bits</th></tr>`+
+    V.map(v=>`<tr${v.n.startsWith("Ours")&&v.n.includes(hw==="par"?"parallel":"shared")?' style="background:var(--accentbg)"':""}><td class="l">${v.n}</td>${c(v,"L",v.L)}${c(v,"l",nf(v.l))}${c(v,"ff",nf(v.ff))}${c(v,"mb",nf(v.mb))}</tr>`).join("");
+  const kt=Lp-P-3;
+  $("vsNote").innerHTML=`Green = best in the column. Matt's design matches our parallel design while K ≤ ${Math.max(0,kt)} spikes per step, then costs 1 more cycle per extra spike: <b>${Math.max(Lp,Nn+P+3)} vs ${Lp}</b> cycles when all ${Nn} neurons spike. Our spike vector adds no cycles at any K.`+(K>D?` <b>K = ${K} exceeds Matt's FIFO depth of ${D}.</b>`:"");
+}
+["rN","rS","rK","rD","rP"].forEach(id=>$(id).oninput=renderRes);
+["rHw","rFmt","rF","rVw"].forEach(id=>$(id).onchange=renderRes);
+renderRes();
 render(); requestAnimationFrame(t=>frame(t));
 </script>
 </body>

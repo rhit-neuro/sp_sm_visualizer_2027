@@ -12,3 +12,4 @@ Single-file HTML/JS, no build step: open `index.html` in a browser.
 - Toggle: parallel slot units (17 cycles/step) vs one shared pipelined unit (18 cycles/step).
 
 Model assumptions: block latencies are the (#) labels on the NeuronCore diagram; AP is a one-step impulse (M = 1, no graded synapses); divisions are precomputed; g′ uses the old h and g_syn,c reads the new g′. The ionic module is a stand-in (leak + constant drive).
+- **Resource usage** estimator: set N neurons and S synapses per neuron to get LUTs, FFs and LUTRAM (distributed RAM) for the spike vector and neuron-core storage. h/g/h′/g′ bit widths are sized from their value range, and the fraction width is checked against the float model. A head-to-head table compares spike delivery and cycles per step with Matt's FIFO + listeners approach.
