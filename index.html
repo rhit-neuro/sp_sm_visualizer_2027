@@ -95,11 +95,6 @@ td.win{color:var(--s3);font-weight:800}
 @media (max-width:900px){.two{grid-template-columns:1fr}}
 .two p{margin:4px 0;font-size:.92rem}
 .warn{border-left:4px solid var(--actb);background:#fffaf0;padding:8px 12px;border-radius:6px;font-size:.86rem;margin:8px 0 12px}
-.fig{position:relative;height:380px}
-.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.legend2{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.82rem;color:var(--text);margin:6px 0}
-.legend2 i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
-.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:.8rem;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none;white-space:nowrap;z-index:2}
 </style>
 </head>
 <body>
@@ -163,11 +158,6 @@ td.win{color:var(--s3);font-weight:800}
         <p class="note muted" id="vsNote"></p>
       </div>
     </div>
-    <h3>Spike delivery: memory vs cycles per time step</h3>
-    <div class="inp" style="margin-bottom:4px"><label class="lbl">Memory axis<select id="rX"><option value="mem">Storage bits (FF + LUTRAM)</option><option value="lut">LUTs</option><option value="lf">LUTs + FFs</option></select></label></div>
-    <div class="legend2" id="lg"></div>
-    <div class="fig" id="figW"><svg id="chart" role="img" aria-label="Memory against cycles per time step for each spike-delivery design"></svg><div class="tip" id="tip"></div></div>
-    <p class="note muted" style="margin:4px 0 0">Lower left is better. Matt's bar runs from no spikes to all N neurons spiking; the dot is the K set above. Our designs don't depend on K. The table above has the same numbers.</p>
     <h3>Our design, block by block</h3>
     <div class="tw"><table id="tRes"></table></div>
     <details style="margin-top:10px"><summary class="note"><b>How these numbers are estimated</b></summary>
@@ -537,61 +527,12 @@ function renderRes(){
     VS.map(v=>`<tr${v.k===hw?' style="background:var(--accentbg)"':""}><td class="l"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${v.c};margin-right:6px"></i>${v.n}</td>${c(v,"L",v.L)}${c(v,"l",nf(v.l))}${c(v,"ff",nf(v.ff))}${c(v,"mb",nf(v.mb))}</tr>`).join("");
   const kt=Lp-P-3;
   $("vsNote").innerHTML=`Green = best in the column. Matt's design matches one-mux-per-slot while K ≤ ${Math.max(0,kt)} spikes per step, then costs 1 more cycle per extra spike: <b>${mattL(Nn)} vs ${Lp}</b> cycles when all ${Nn} neurons spike. Our spike vector adds no cycles at any K. One mux per core takes ${Lh} cycles at S = ${Sn}${Lh===Lp?", the same as one mux per slot":""}.`+(K>D?` <b>K = ${K} exceeds Matt's FIFO depth of ${D}.</b>`:"");
-  drawChart();
 }
 
-// ---------- memory vs cycles chart ----------
+// ---------- head-to-head data ----------
 let VS=[],VSN=0,VSK=0;
-function drawChart(){
-  const sv=$("chart"), W=sv.clientWidth, H=sv.clientHeight; if(!W||!VS.length)return;
-  const mx=$("rX").value, xv=v=>mx==="mem"?v.ff+v.mb:mx==="lut"?v.l:v.l+v.ff;
-  const xl={mem:"Spike-delivery storage, bits (FF + LUTRAM)",lut:"Spike-delivery LUTs",lf:"Spike-delivery LUTs + FFs"}[mx];
-  const nar=W<520, ml=nar?44:62, mr=18, mt=14, mb=46;
-  const nice=m=>{const p=10**Math.floor(Math.log10(m)),r=m/p;return(r<=1?1:r<=2?2:r<=5?5:10)*p;};
-  const nt=nar?3:5, top=(m)=>{const st=nice(m/nt);return Math.ceil(m/st)*st;};
-  const xm=top(Math.max(...VS.map(xv))*1.12), ym=top(Math.max(...VS.map(v=>v.L1||v.L))*1.1);
-  const X=x=>ml+x/xm*(W-ml-mr), Y=y=>H-mb-y/ym*(H-mt-mb);
-  let s="";
-  const nx=Math.round(xm/nice(xm/nt)), ny=Math.round(ym/nice(ym/nt));
-  for(let i=0;i<=Math.max(nx,ny);i++){const yv=ym*i/ny, xv2=xm*i/nx;if(i<=ny)
-    s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(yv)}" y2="${Y(yv)}" stroke="#eef2f6"/><text x="${ml-8}" y="${Y(yv)+4}" text-anchor="end" font-size="11" fill="#5f6b78">${Math.round(yv)}</text>`;
-    if(i<=nx)s+=`<text x="${X(xv2)}" y="${H-mb+18}" text-anchor="middle" font-size="11" fill="#5f6b78">${nf(xv2)}</text>`;}
-  s+=`<line x1="${ml}" x2="${W-mr}" y1="${H-mb}" y2="${H-mb}" stroke="#9aa7b4"/><line x1="${ml}" x2="${ml}" y1="${mt}" y2="${H-mb}" stroke="#9aa7b4"/>`;
-  s+=`<text x="${(ml+W-mr)/2}" y="${H-8}" text-anchor="middle" font-size="12" fill="#18202a">${xl}</text>`;
-  s+=`<text transform="translate(13,${(mt+H-mb)/2}) rotate(-90)" text-anchor="middle" font-size="12" fill="#18202a">Cycles per time step</text>`;
-  s+=`<text x="${ml+10}" y="${H-mb-10}" font-size="11.5" fill="#5f6b78">↙ better</text>`;
-  const m=VS.find(v=>v.k==="matt");
-  s+=`<line x1="${X(xv(m))}" x2="${X(xv(m))}" y1="${Y(m.L0)}" y2="${Y(m.L1)}" stroke="${m.c}" stroke-width="2" stroke-linecap="round"/>`;
-  for(const yy of [m.L0,m.L1])s+=`<line x1="${X(xv(m))-6}" x2="${X(xv(m))+6}" y1="${Y(yy)}" y2="${Y(yy)}" stroke="${m.c}" stroke-width="2"/>`;
-  const placed=[];
-  for(const [yy,t] of [[m.L1,"all "+VSN+" spike"],[m.L0,"no spikes"]]){const bx=X(xv(m))-9, tw=t.length*6.2;
-    s+=`<text x="${bx}" y="${Y(yy)+4}" text-anchor="end" font-size="11" fill="#5f6b78">${t}</text>`;placed.push({x0:bx-tw,x1:bx,y:Y(yy)+4});}
-  // labels: place right of the dot, nudge down on collision
-  const pts=VS.map(v=>({v,x:X(xv(v)),y:Y(v.L)})).sort((a,b)=>a.y-b.y||a.x-b.x);
-  for(const p of pts){
-    s+=`<circle cx="${p.x}" cy="${p.y}" r="7" fill="${p.v.c}" stroke="#fff" stroke-width="2"/>`;
-    if(nar)continue;
-    const t=p.v.n.replace("Ours: spike vector, ","Ours: ").replace(" (3rd)","")+` · ${p.v.L} cyc`, tw=t.length*6.2;
-    let lx=p.x+12, ly=p.y-10, anc="start";
-    if(lx+tw>W-mr){lx=p.x-12;anc="end";}
-    const x0=anc==="start"?lx:lx-tw;
-    while(placed.some(q=>Math.abs(q.y-ly)<14&&x0<q.x1&&x0+tw>q.x0))ly+=15;
-    placed.push({x0,x1:x0+tw,y:ly});
-    s+=`<text x="${lx}" y="${ly}" text-anchor="${anc}" font-size="11.5" fill="#18202a" style="paint-order:stroke;stroke:#fff;stroke-width:3px">${t}</text>`;
-  }
-  for(const p of pts)s+=`<circle class="hit" data-k="${p.v.k}" cx="${p.x}" cy="${p.y}" r="16" fill="transparent" style="cursor:default"/>`;
-  sv.innerHTML=s;
-  $("lg").innerHTML=VS.map(v=>`<span><i style="background:${v.c}"></i>${v.n}</span>`).join("");
-  const tip=$("tip");
-  sv.querySelectorAll(".hit").forEach(h=>{
-    h.onmouseenter=()=>{const v=VS.find(q=>q.k===h.dataset.k);tip.innerHTML=`<b>${v.n}</b><br>${v.L} cycles / step${v.k==="matt"?` at K = ${VSK} (${v.L0}–${v.L1})`:""}<br>${nf(v.l)} LUTs · ${nf(v.ff)} FFs · ${nf(v.mb)} LUTRAM bits`;tip.style.display="block";
-      const cx=+h.getAttribute("cx"), cy=+h.getAttribute("cy");tip.style.left=Math.min(cx+14,W-tip.offsetWidth-4)+"px";tip.style.top=Math.max(0,cy-tip.offsetHeight-10)+"px";};
-    h.onmouseleave=()=>{tip.style.display="none";};
-  });
-}
-const chartRO=new ResizeObserver(drawChart);chartRO.observe($("figW"));
 ["rN","rS","rK","rD","rP"].forEach(id=>$(id).oninput=renderRes);
-["rHw","rFmt","rF","rVw","rX"].forEach(id=>$(id).onchange=renderRes);
+["rHw","rFmt","rF","rVw"].forEach(id=>$(id).onchange=renderRes);
 renderRes();
 render(); requestAnimationFrame(t=>frame(t));
 </script>
