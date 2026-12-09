@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Synaptic Module Datapath: Cycle Explorer</title>
 <style>
-:root{--bg:#f6f7f9;--panel:#fff;--card:#fbfcfd;--text:#18202a;--muted:#5f6b78;--border:#cbd3dc;--line:#e3e8ee;--accent:#265d97;--accentbg:#e7f0fa;--s3:#487a3f;--s4:#8b5b25;--act:#fff4cf;--actb:#c99a12;--done:#eaf5e7;--n0:#265d97;--n1:#b5532b;--n2:#487a3f}
+:root{color-scheme:light;--bg:#f6f7f9;--panel:#fff;--card:#fbfcfd;--text:#18202a;--muted:#5f6b78;--border:#cbd3dc;--line:#e3e8ee;--accent:#265d97;--accentbg:#e7f0fa;--s3:#487a3f;--s4:#8b5b25;--act:#fff4cf;--actb:#c99a12;--done:#eaf5e7;--n0:#265d97;--n1:#b5532b;--n2:#487a3f}
 *{box-sizing:border-box}
+html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.45}
 .app{max-width:1320px;margin:0 auto;padding:22px 20px 40px}
 h1{margin:0 0 14px;font-size:1.5rem;letter-spacing:-.02em}
@@ -82,6 +83,23 @@ td.win{color:var(--s3);font-weight:800}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:22px}
 @media (max-width:980px){.grid2{grid-template-columns:1fr}}
 .tw{overflow-x:auto}
+
+/* spike delivery explainer + chart */
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:10px}
+@media (max-width:900px){.three{grid-template-columns:1fr}}
+.panel{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card)}
+.panel h3{margin:0 0 4px}
+.panel p{margin:6px 0 0;font-size:.84rem}
+.panel svg text{font-size:12px;fill:var(--text)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:900px){.two{grid-template-columns:1fr}}
+.two p{margin:4px 0;font-size:.92rem}
+.warn{border-left:4px solid var(--actb);background:#fffaf0;padding:8px 12px;border-radius:6px;font-size:.86rem;margin:8px 0 12px}
+.fig{position:relative;height:380px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend2{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.82rem;color:var(--text);margin:6px 0}
+.legend2 i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:.8rem;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none;white-space:nowrap;z-index:2}
 </style>
 </head>
 <body>
@@ -118,12 +136,80 @@ td.win{color:var(--s3);font-weight:800}
     <p class="note muted" style="margin:6px 0 0">Stand-in neuron (leak + constant drive, reset after a spike); inhibitory synapses, E<sub>syn</sub> = −62.5 mV. Orange ticks are spikes; the dashed line is the current step.</p>
   </section>
 
+
+  <section class="section" id="comm">
+    <h2>How neurons talk: the spike vector</h2>
+    <div class="two">
+      <div><div class="lbl">In plain words</div>
+        <p>Think of a scoreboard with one light per neuron. When a neuron fires, it turns its light on. At the end of each round everyone looks at the board at once, and each connection only watches the light of the neuron it listens to. Nobody waits in line, so a round takes the same time whether one neuron fires or all of them.</p>
+        <p>Matt's approach is a mail queue: spike messages go out one at a time, so the more neurons fire, the longer everyone waits.</p></div>
+      <div><div class="lbl">Technically</div>
+        <p>Spikes travel on a double-buffered N-bit spike vector, one bit per neuron. During a step every neuron writes its bit into S_next while the cores read last step's spikes from S_prev; on the next step_en edge S_prev ← S_next. Each synapse slot stores its source neuron's ID and picks that bit with a 1-bit mux: AP = S_prev[src_id]. Every slot has its input in the same cycle, so spike delivery adds no cycles at any spike count K. A FIFO hands out one spike ID per cycle, so it costs about K cycles.</p></div>
+    </div>
+    <div class="three">
+      <div class="panel"><h3>Matt: FIFO + listeners</h3>
+        <svg viewBox="0 0 400 220" role="img" aria-label="Spikes queue in a FIFO and are broadcast one ID per cycle to listeners">
+          <g>
+            <rect x="8" y="14" width="48" height="30" rx="5" fill="#fff" stroke="#9aa7b4"/><text x="32" y="34" text-anchor="middle">N0</text>
+            <rect x="8" y="62" width="48" height="30" rx="5" fill="#fbf1e6" stroke="#c2641f" stroke-width="2"/><text x="32" y="82" text-anchor="middle">N1</text>
+            <rect x="8" y="110" width="48" height="30" rx="5" fill="#fff" stroke="#9aa7b4"/><text x="32" y="130" text-anchor="middle">N2</text>
+            <rect x="8" y="158" width="48" height="30" rx="5" fill="#fbf1e6" stroke="#c2641f" stroke-width="2"/><text x="32" y="178" text-anchor="middle">N3</text>
+            <path d="M56,77 L104,96 M56,173 L104,104" stroke="#c2641f" stroke-width="2" fill="none"/>
+            <text x="110" y="78" fill="#5f6b78">FIFO (one out per cycle)</text>
+            <rect x="106" y="84" width="128" height="34" rx="5" fill="#fff" stroke="#5f6b78"/>
+            <rect x="110" y="88" width="28" height="26" rx="3" fill="#fbf1e6" stroke="#c2641f"/><text x="124" y="106" text-anchor="middle">3</text>
+            <rect x="142" y="88" width="28" height="26" rx="3" fill="#fbf1e6" stroke="#c2641f"/><text x="156" y="106" text-anchor="middle">1</text>
+            <path d="M234,101 L262,101" stroke="#5f6b78" stroke-width="2"/>
+            <path d="M262,22 L262,190" stroke="#5f6b78" stroke-width="3"/>
+            <text x="252" y="210" text-anchor="middle" fill="#5f6b78">ID bus</text>
+            <g fill="#fff" stroke="#9aa7b4">
+              <rect x="276" y="14" width="116" height="30" rx="5"/><rect x="276" y="62" width="116" height="30" rx="5"/><rect x="276" y="110" width="116" height="30" rx="5"/><rect x="276" y="158" width="116" height="30" rx="5"/></g>
+            <path d="M262,29 h14 M262,77 h14 M262,125 h14 M262,173 h14" stroke="#5f6b78" stroke-width="1.5"/>
+            <text x="334" y="34" text-anchor="middle">core 0: ID = src?</text><text x="334" y="82" text-anchor="middle">core 1: ID = src?</text>
+            <text x="334" y="130" text-anchor="middle">core 2: ID = src?</text><text x="334" y="178" text-anchor="middle">core 3: ID = src?</text>
+          </g>
+        </svg>
+        <p>Firing neurons put their ID in a queue. One ID leaves per cycle, and every core compares it with the sources it listens to. Cheap, but <b>K spikes cost about K cycles</b>.</p></div>
+      <div class="panel"><h3>Ours: spike vector, one mux per slot</h3>
+        <svg viewBox="0 0 400 220" role="img" aria-label="Every slot reads its source bit from the spike vector through its own mux in the same cycle">
+          <text x="200" y="16" text-anchor="middle" fill="#5f6b78">S_prev: one bit per neuron</text>
+          <g><rect x="120" y="24" width="38" height="28" rx="4" fill="#fff" stroke="#9aa7b4"/><rect x="162" y="24" width="38" height="28" rx="4" fill="#fbf1e6" stroke="#c2641f" stroke-width="2"/><rect x="204" y="24" width="38" height="28" rx="4" fill="#fff" stroke="#9aa7b4"/><rect x="246" y="24" width="38" height="28" rx="4" fill="#fbf1e6" stroke="#c2641f" stroke-width="2"/>
+          <text x="139" y="43" text-anchor="middle">0</text><text x="181" y="43" text-anchor="middle">1</text><text x="223" y="43" text-anchor="middle">0</text><text x="265" y="43" text-anchor="middle">1</text></g>
+          <path d="M202,52 V70 M50,70 H350 M70,70 V96 M160,70 V96 M250,70 V96 M340,70 V96" stroke="#265d97" stroke-width="2.5" fill="none"/>
+          <rect x="20" y="86" width="360" height="124" rx="8" fill="none" stroke="#c99a12" stroke-dasharray="5 4"/>
+          <text x="30" y="204" fill="#8b5b25">one neuron core, S = 4 slots</text>
+          <g fill="#e7f0fa" stroke="#265d97" stroke-width="1.5"><path d="M50,96 h40 l-8,26 h-24 z"/><path d="M140,96 h40 l-8,26 h-24 z"/><path d="M230,96 h40 l-8,26 h-24 z"/><path d="M320,96 h40 l-8,26 h-24 z"/></g>
+          <path d="M70,122 V146 M160,122 V146 M250,122 V146 M340,122 V146" stroke="#265d97" stroke-width="2"/>
+          <g fill="#fff" stroke="#9aa7b4"><rect x="44" y="146" width="52" height="34" rx="5"/><rect x="134" y="146" width="52" height="34" rx="5"/><rect x="224" y="146" width="52" height="34" rx="5"/><rect x="314" y="146" width="52" height="34" rx="5"/></g>
+          <text x="70" y="161" text-anchor="middle">s0 h′</text><text x="160" y="161" text-anchor="middle">s1 h′</text><text x="250" y="161" text-anchor="middle">s2 h′</text><text x="340" y="161" text-anchor="middle">s3 h′</text>
+          <g fill="#265d97" font-weight="700"><text x="70" y="175" text-anchor="middle" style="fill:#265d97">c1</text><text x="160" y="175" text-anchor="middle" style="fill:#265d97">c1</text><text x="250" y="175" text-anchor="middle" style="fill:#265d97">c1</text><text x="340" y="175" text-anchor="middle" style="fill:#265d97">c1</text></g>
+        </svg>
+        <p>Every slot has its own N:1 mux, so all slots get their spike in cycle c1. <b>Fastest, but S muxes per core</b>: that's where its LUTs go.</p></div>
+      <div class="panel"><h3>3rd: spike vector, one mux per core</h3>
+        <svg viewBox="0 0 400 220" role="img" aria-label="One mux per core visits the slots one per cycle">
+          <text x="200" y="16" text-anchor="middle" fill="#5f6b78">S_prev: one bit per neuron</text>
+          <g><rect x="120" y="24" width="38" height="28" rx="4" fill="#fff" stroke="#9aa7b4"/><rect x="162" y="24" width="38" height="28" rx="4" fill="#fbf1e6" stroke="#c2641f" stroke-width="2"/><rect x="204" y="24" width="38" height="28" rx="4" fill="#fff" stroke="#9aa7b4"/><rect x="246" y="24" width="38" height="28" rx="4" fill="#fbf1e6" stroke="#c2641f" stroke-width="2"/>
+          <text x="139" y="43" text-anchor="middle">0</text><text x="181" y="43" text-anchor="middle">1</text><text x="223" y="43" text-anchor="middle">0</text><text x="265" y="43" text-anchor="middle">1</text></g>
+          <path d="M202,52 V96" stroke="#3d8a5a" stroke-width="2.5"/>
+          <rect x="20" y="86" width="360" height="124" rx="8" fill="none" stroke="#c99a12" stroke-dasharray="5 4"/>
+          <path d="M182,96 h40 l-8,26 h-24 z" fill="#eaf5e7" stroke="#3d8a5a" stroke-width="1.5"/>
+          <text x="232" y="108" fill="#5f6b78">src_id[slot]</text>
+          <path d="M202,122 V134 M70,134 H340 M70,134 V146 M160,134 V146 M250,134 V146 M340,134 V146" stroke="#3d8a5a" stroke-width="2" fill="none"/>
+          <g fill="#fff" stroke="#9aa7b4"><rect x="44" y="146" width="52" height="34" rx="5"/><rect x="134" y="146" width="52" height="34" rx="5"/><rect x="224" y="146" width="52" height="34" rx="5"/><rect x="314" y="146" width="52" height="34" rx="5"/></g>
+          <text x="70" y="161" text-anchor="middle">s0 h′</text><text x="160" y="161" text-anchor="middle">s1 h′</text><text x="250" y="161" text-anchor="middle">s2 h′</text><text x="340" y="161" text-anchor="middle">s3 h′</text>
+          <text x="70" y="175" text-anchor="middle" style="fill:#3d8a5a;font-weight:700">c1</text><text x="160" y="175" text-anchor="middle" style="fill:#3d8a5a;font-weight:700">c2</text><text x="250" y="175" text-anchor="middle" style="fill:#3d8a5a;font-weight:700">c3</text><text x="340" y="175" text-anchor="middle" style="fill:#3d8a5a;font-weight:700">c4</text>
+          <text x="30" y="204" fill="#8b5b25">a slot token walks s0 → s3, one per cycle</text>
+        </svg>
+        <p>One mux per core visits the slots one per cycle; the h′ units still compute in parallel. AP only feeds h′, and h′ is not needed until the next step, so the extra cycles hide behind g′ → I_syn → V. <b>Same cycles as one mux per slot until S ≈ 14, with S× fewer muxes.</b> Not in the RTL yet.</p></div>
+    </div>
+  </section>
   <section class="section" id="res">
     <h2>Resource usage: flip-flops, LUTs and distributed RAM</h2>
+    <p class="warn"><b>Estimates, not synthesis results.</b> Every number here comes from a hand model of each block (formulas under "How these numbers are estimated"), and Matt's are scaled from his one table. Synthesise the RTL in Vivado for the KR260's XCK26 to get real LUT, FF and LUTRAM counts.</p>
     <div class="inp">
       <label class="lbl">Neurons N<input type="number" id="rN" min="2" max="1024" value="32"></label>
       <label class="lbl">Synapses / neuron S<input type="number" id="rS" min="1" max="64" value="8"></label>
-      <label class="lbl">Synapse hardware<select id="rHw"><option value="par">Parallel slots</option><option value="shr">One shared unit</option></select></label>
+      <label class="lbl">Synapse hardware<select id="rHw"><option value="par">Parallel slots</option><option value="shr">One shared unit</option><option value="hyb">One mux per core (3rd)</option></select></label>
       <label class="lbl">Number format<select id="rFmt"><option value="fix">Fixed point, sized from range</option><option value="fp">FP32 (current RTL)</option></select></label>
       <label class="lbl">Fraction bits<select id="rF"></select></label>
       <label class="lbl">Neuron-state width<select id="rVw"><option>16</option><option>24</option><option selected>32</option></select></label>
@@ -143,6 +229,11 @@ td.win{color:var(--s3);font-weight:800}
         <p class="note muted" id="vsNote"></p>
       </div>
     </div>
+    <h3>Spike delivery: memory vs cycles per time step</h3>
+    <div class="inp" style="margin-bottom:4px"><label class="lbl">Memory axis<select id="rX"><option value="mem">Storage bits (FF + LUTRAM)</option><option value="lut">LUTs</option><option value="lf">LUTs + FFs</option></select></label></div>
+    <div class="legend2" id="lg"></div>
+    <div class="fig" id="figW"><svg id="chart" role="img" aria-label="Memory against cycles per time step for each spike-delivery design"></svg><div class="tip" id="tip"></div></div>
+    <p class="note muted" style="margin:4px 0 0">Lower left is better. Matt's bar runs from no spikes to all N neurons spiking; the dot is the K set above. Our designs don't depend on K. The table above has the same numbers.</p>
     <h3>Our design, block by block</h3>
     <div class="tw"><table id="tRes"></table></div>
     <details style="margin-top:10px"><summary class="note"><b>How these numbers are estimated</b></summary>
@@ -199,8 +290,9 @@ function schedule(syn,S){
   add("step",0,1); add("ion",1,7); add("ionu",1,8);
   let synDone, hEnd=0;
   if(syn==="par"){ hEnd=add("hp",1,2); add("gp",1,2); add("gc",3,3); synDone=add("is",6,1); }
+  else if(syn==="hyb"){ for(let s=0;s<S;s++)hEnd=Math.max(hEnd,add("hp",1+s,2,s)); add("gp",1,2); add("gc",3,3); synDone=add("is",6,1); }
   else for(let s=0;s<S;s++){ hEnd=Math.max(hEnd,add("hp",1+s,2,s)); add("gp",1+s,2,s); add("gc",3+s,3,s); add("is",6+s,1,s); synDone=add("acc",7+s,1,s); }
-  const lev=Math.ceil(Math.log2(syn==="par"?9+S:10));
+  const lev=Math.ceil(Math.log2(syn==="shr"?10:9+S));
   const tEnd=add("sum",Math.max(7,synDone)+1,lev);
   const vEnd=add("v",tEnd+1,4);
   add("cmp",Math.max(vEnd,hEnd,8)+1,1);
@@ -472,6 +564,12 @@ function renderRes(){
     add("d",`src_id (${iw} b) × ${Nn*Sn} slots`,0,Nn*Sn*iw,"FF",0);
     add("c",`Synapse state h, g, h′, g′ (${2*wh+2*wg} b) × ${Nn*Sn}`,0,Nn*Sn*(2*wh+2*wg),"FF",0);
     add("c",`Synapse config ḡf, E_syn (${2*cw} b) × ${Nn*Sn}`,0,Nn*Sn*2*cw,"FF",0);
+  }else if(hw==="hyb"){
+    add("d",`AP select: 1-bit ${Nn}:1 mux × ${Nn} cores`,Nn*muxL(Nn),0,"none",0);
+    add("d",`src_id ring (${Sn} × ${iw} b, rotates once per step) × ${Nn}`,0,Nn*Sn*iw,"FF",0);
+    add("d",`Slot token (one-hot, ${Sn} b) × ${Nn}`,0,Nn*Sn,"FF",0);
+    add("c",`Synapse state h, g, h′, g′ (${2*wh+2*wg} b) × ${Nn*Sn}`,0,Nn*Sn*(2*wh+2*wg),"FF",0);
+    add("c",`Synapse config ḡf, E_syn (${2*cw} b) × ${Nn*Sn}`,0,Nn*Sn*2*cw,"FF",0);
   }else{
     const sw=2*wh+2*wg+2*cw;
     add("d",`AP select: 1-bit ${Nn}:1 mux × ${Nn} cores`,Nn*muxL(Nn),0,"none",0);
@@ -490,21 +588,76 @@ function renderRes(){
     `<tr class="tot"><td class="l">Total</td><td>≈${nf(T.l)}</td><td>≈${nf(T.ff)}</td><td class="l">BRAM 0, DSP 0 (storage only)</td></tr>`+
     `<tr><td class="l muted">Share of the KR260's K26</td><td>${pct(T.l,K26.LUT)}</td><td>${pct(T.ff,K26.FF)}</td><td class="l">${T.lr?nf(T.lr)+" LUTRAM LUTs = "+pct(T.lr,K26.LRAM)+" of LUTRAM-capable":"no LUTRAM"}</td></tr>`;
   // head to head
-  const Lp=schedule("par",Sn).L, Ls=schedule("shr",Sn).L, im=iw+1;
-  const V=[
-    {n:"Ours: spike vector + parallel slots",L:Lp,l:Nn+Nn*Sn*muxL(Nn),ff:2*Nn+Nn*Sn*iw,mb:0},
-    {n:"Ours: spike vector + one shared unit",L:Ls,l:Nn+Nn*muxL(Nn)+Nn*Math.max(1,clog2(Sn))+Nn*lram(iw,Sn),ff:2*Nn+Nn*Math.max(1,clog2(Sn)),mb:Nn*Sn*iw},
-    {n:"Matt: handlers + FIFO + listeners",L:Math.max(Lp,K+P+3),l:3*Nn+36+Nn*(2*Sn+2),ff:Nn+20+Nn*Sn*(im+2),mb:D*im},
+  const Lp=schedule("par",Sn).L, Ls=schedule("shr",Sn).L, Lh=schedule("hyb",Sn).L, im=iw+1, cs=Math.max(1,clog2(Sn));
+  const mattL=k=>Math.max(Lp,k+P+3);
+  VS=[
+    {k:"par",n:"Ours: spike vector, one mux per slot",c:"#265d97",L:Lp,l:Nn+Nn*Sn*muxL(Nn),ff:2*Nn+Nn*Sn*iw,mb:0},
+    {k:"matt",n:"Matt: FIFO + listeners",c:"#c2641f",L:mattL(K),L0:mattL(0),L1:mattL(Nn),l:3*Nn+36+Nn*(2*Sn+2),ff:Nn+20+Nn*Sn*(im+2),mb:D*im},
+    {k:"shr",n:"Ours: spike vector, one shared unit",c:"#7a4fa0",L:Ls,l:Nn+Nn*muxL(Nn)+Nn*cs+Nn*lram(iw,Sn),ff:2*Nn+Nn*cs,mb:Nn*Sn*iw},
+    {k:"hyb",n:"Ours: spike vector, one mux per core (3rd)",c:"#3d8a5a",L:Lh,l:Nn+Nn*muxL(Nn),ff:2*Nn+Nn*Sn*iw+Nn*Sn,mb:0},
   ];
-  const best=k=>Math.min(...V.map(v=>v[k]));
+  VSN=Nn;VSK=K;
+  const best=k=>Math.min(...VS.map(v=>v[k]));
   const c=(v,k,t)=>`<td class="${v[k]===best(k)?"win":""}">${t}</td>`;
   $("tVs").innerHTML=`<tr><th class="l">Design</th><th>cycles / step<br>at K = ${K}</th><th>LUTs</th><th>FFs</th><th>LUTRAM bits</th></tr>`+
-    V.map(v=>`<tr${v.n.startsWith("Ours")&&v.n.includes(hw==="par"?"parallel":"shared")?' style="background:var(--accentbg)"':""}><td class="l">${v.n}</td>${c(v,"L",v.L)}${c(v,"l",nf(v.l))}${c(v,"ff",nf(v.ff))}${c(v,"mb",nf(v.mb))}</tr>`).join("");
+    VS.map(v=>`<tr${v.k===hw?' style="background:var(--accentbg)"':""}><td class="l"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${v.c};margin-right:6px"></i>${v.n}</td>${c(v,"L",v.L)}${c(v,"l",nf(v.l))}${c(v,"ff",nf(v.ff))}${c(v,"mb",nf(v.mb))}</tr>`).join("");
   const kt=Lp-P-3;
-  $("vsNote").innerHTML=`Green = best in the column. Matt's design matches our parallel design while K ≤ ${Math.max(0,kt)} spikes per step, then costs 1 more cycle per extra spike: <b>${Math.max(Lp,Nn+P+3)} vs ${Lp}</b> cycles when all ${Nn} neurons spike. Our spike vector adds no cycles at any K.`+(K>D?` <b>K = ${K} exceeds Matt's FIFO depth of ${D}.</b>`:"");
+  $("vsNote").innerHTML=`Green = best in the column. Matt's design matches one-mux-per-slot while K ≤ ${Math.max(0,kt)} spikes per step, then costs 1 more cycle per extra spike: <b>${mattL(Nn)} vs ${Lp}</b> cycles when all ${Nn} neurons spike. Our spike vector adds no cycles at any K. One mux per core takes ${Lh} cycles at S = ${Sn}${Lh===Lp?", the same as one mux per slot":""}.`+(K>D?` <b>K = ${K} exceeds Matt's FIFO depth of ${D}.</b>`:"");
+  drawChart();
 }
+
+// ---------- memory vs cycles chart ----------
+let VS=[],VSN=0,VSK=0;
+function drawChart(){
+  const sv=$("chart"), W=sv.clientWidth, H=sv.clientHeight; if(!W||!VS.length)return;
+  const mx=$("rX").value, xv=v=>mx==="mem"?v.ff+v.mb:mx==="lut"?v.l:v.l+v.ff;
+  const xl={mem:"Spike-delivery storage, bits (FF + LUTRAM)",lut:"Spike-delivery LUTs",lf:"Spike-delivery LUTs + FFs"}[mx];
+  const nar=W<520, ml=nar?44:62, mr=18, mt=14, mb=46;
+  const nice=m=>{const p=10**Math.floor(Math.log10(m)),r=m/p;return(r<=1?1:r<=2?2:r<=5?5:10)*p;};
+  const nt=nar?3:5, top=(m)=>{const st=nice(m/nt);return Math.ceil(m/st)*st;};
+  const xm=top(Math.max(...VS.map(xv))*1.12), ym=top(Math.max(...VS.map(v=>v.L1||v.L))*1.1);
+  const X=x=>ml+x/xm*(W-ml-mr), Y=y=>H-mb-y/ym*(H-mt-mb);
+  let s="";
+  const nx=Math.round(xm/nice(xm/nt)), ny=Math.round(ym/nice(ym/nt));
+  for(let i=0;i<=Math.max(nx,ny);i++){const yv=ym*i/ny, xv2=xm*i/nx;if(i<=ny)
+    s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(yv)}" y2="${Y(yv)}" stroke="#eef2f6"/><text x="${ml-8}" y="${Y(yv)+4}" text-anchor="end" font-size="11" fill="#5f6b78">${Math.round(yv)}</text>`;
+    if(i<=nx)s+=`<text x="${X(xv2)}" y="${H-mb+18}" text-anchor="middle" font-size="11" fill="#5f6b78">${nf(xv2)}</text>`;}
+  s+=`<line x1="${ml}" x2="${W-mr}" y1="${H-mb}" y2="${H-mb}" stroke="#9aa7b4"/><line x1="${ml}" x2="${ml}" y1="${mt}" y2="${H-mb}" stroke="#9aa7b4"/>`;
+  s+=`<text x="${(ml+W-mr)/2}" y="${H-8}" text-anchor="middle" font-size="12" fill="#18202a">${xl}</text>`;
+  s+=`<text transform="translate(13,${(mt+H-mb)/2}) rotate(-90)" text-anchor="middle" font-size="12" fill="#18202a">Cycles per time step</text>`;
+  s+=`<text x="${ml+10}" y="${H-mb-10}" font-size="11.5" fill="#5f6b78">↙ better</text>`;
+  const m=VS.find(v=>v.k==="matt");
+  s+=`<line x1="${X(xv(m))}" x2="${X(xv(m))}" y1="${Y(m.L0)}" y2="${Y(m.L1)}" stroke="${m.c}" stroke-width="2" stroke-linecap="round"/>`;
+  for(const yy of [m.L0,m.L1])s+=`<line x1="${X(xv(m))-6}" x2="${X(xv(m))+6}" y1="${Y(yy)}" y2="${Y(yy)}" stroke="${m.c}" stroke-width="2"/>`;
+  const placed=[];
+  for(const [yy,t] of [[m.L1,"all "+VSN+" spike"],[m.L0,"no spikes"]]){const bx=X(xv(m))-9, tw=t.length*6.2;
+    s+=`<text x="${bx}" y="${Y(yy)+4}" text-anchor="end" font-size="11" fill="#5f6b78">${t}</text>`;placed.push({x0:bx-tw,x1:bx,y:Y(yy)+4});}
+  // labels: place right of the dot, nudge down on collision
+  const pts=VS.map(v=>({v,x:X(xv(v)),y:Y(v.L)})).sort((a,b)=>a.y-b.y||a.x-b.x);
+  for(const p of pts){
+    s+=`<circle cx="${p.x}" cy="${p.y}" r="7" fill="${p.v.c}" stroke="#fff" stroke-width="2"/>`;
+    if(nar)continue;
+    const t=p.v.n.replace("Ours: spike vector, ","Ours: ").replace(" (3rd)","")+` · ${p.v.L} cyc`, tw=t.length*6.2;
+    let lx=p.x+12, ly=p.y-10, anc="start";
+    if(lx+tw>W-mr){lx=p.x-12;anc="end";}
+    const x0=anc==="start"?lx:lx-tw;
+    while(placed.some(q=>Math.abs(q.y-ly)<14&&x0<q.x1&&x0+tw>q.x0))ly+=15;
+    placed.push({x0,x1:x0+tw,y:ly});
+    s+=`<text x="${lx}" y="${ly}" text-anchor="${anc}" font-size="11.5" fill="#18202a" style="paint-order:stroke;stroke:#fff;stroke-width:3px">${t}</text>`;
+  }
+  for(const p of pts)s+=`<circle class="hit" data-k="${p.v.k}" cx="${p.x}" cy="${p.y}" r="16" fill="transparent" style="cursor:default"/>`;
+  sv.innerHTML=s;
+  $("lg").innerHTML=VS.map(v=>`<span><i style="background:${v.c}"></i>${v.n}</span>`).join("");
+  const tip=$("tip");
+  sv.querySelectorAll(".hit").forEach(h=>{
+    h.onmouseenter=()=>{const v=VS.find(q=>q.k===h.dataset.k);tip.innerHTML=`<b>${v.n}</b><br>${v.L} cycles / step${v.k==="matt"?` at K = ${VSK} (${v.L0}–${v.L1})`:""}<br>${nf(v.l)} LUTs · ${nf(v.ff)} FFs · ${nf(v.mb)} LUTRAM bits`;tip.style.display="block";
+      const cx=+h.getAttribute("cx"), cy=+h.getAttribute("cy");tip.style.left=Math.min(cx+14,W-tip.offsetWidth-4)+"px";tip.style.top=Math.max(0,cy-tip.offsetHeight-10)+"px";};
+    h.onmouseleave=()=>{tip.style.display="none";};
+  });
+}
+const chartRO=new ResizeObserver(drawChart);chartRO.observe($("figW"));
 ["rN","rS","rK","rD","rP"].forEach(id=>$(id).oninput=renderRes);
-["rHw","rFmt","rF","rVw"].forEach(id=>$(id).onchange=renderRes);
+["rHw","rFmt","rF","rVw","rX"].forEach(id=>$(id).onchange=renderRes);
 renderRes();
 render(); requestAnimationFrame(t=>frame(t));
 </script>
