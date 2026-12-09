@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design B Explained</title>
+<meta name="claude:search" content="An animated explainer of a spike-delivery circuit for a neuron core: one multiplexer per core walks across its synapse slots one clock cycle at a time, driven by a rotating ring of source IDs and a one-hot token. Step through cycles, change the synapse count, and see on a pipeline chart why the walk costs no extra cycles. Includes a side-by-side with the one-mux-per-slot design and measured FPGA resource numbers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap">
+<style>
+/* VOICE work: a technical explainer for a capstone team, calm and exact
+   IDEA a plate from a hardware textbook: one large labelled schematic that actually runs
+   PICTURE the core's schematic (spike vector, ring, one mux, token, slots) stepping cycle by cycle
+   COLOUR white, ink #10131a, carmine #c1121f for spikes and the live path, prussian #0b4f8a for the token
+   TYPE Literata 600 + Literata
+   LAYOUT title and finding across the top, schematic full width under it, controls beneath; then timeline, A vs B, costs */
+:root{color-scheme:light;--bg:#fff;--ink:#10131a;--mute:#5a6170;--rule:#d9dce3;--soft:#f4f5f8;--red:#c1121f;--blue:#0b4f8a;--blueSoft:#e3edf7;--redSoft:#fbe5e7;--amb:#b8860b}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;font-weight:700;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;letter-spacing:-.01em;margin:0 0 10px;font-weight:600;text-wrap:balance}
+p{margin:0 0 12px;max-width:68ch}
+.lede{font-size:18px;max-width:72ch}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+svg text{font-family:Literata,Georgia,serif}
+.plate{border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);margin-top:18px}
+.plate{overflow-x:auto}
+.plate svg{display:block;width:100%;height:auto;min-width:720px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:14px 0}
+button{font:600 15px Literata,Georgia,serif;min-height:44px;padding:0 16px;border:1px solid var(--ink);background:#fff;color:var(--ink);border-radius:6px;cursor:pointer}
+button:hover{background:var(--soft)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.on{background:var(--ink);color:#fff}
+label{font-size:15px;display:flex;gap:10px;align-items:center}
+input[type=range]{width:160px;accent-color:var(--blue);height:44px}
+.cyc{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.say{font-size:17px;min-height:3.2em;padding:12px 16px;background:var(--soft);border-left:3px solid var(--blue)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+.gantt{margin-top:14px;position:relative}
+.gr{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;gap:10px;min-height:22px}
+.gr .n{font-size:13px;text-align:right;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{position:relative;height:16px}
+.bar{position:absolute;top:2px;bottom:2px;border-radius:3px}
+.gr.slot{min-height:13px}.gr.slot .track{height:11px}.gr.slot .n{font-size:13px;line-height:1}
+.axis{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;font-size:13px;color:var(--mute)}
+.ticks{position:relative;height:18px}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.head{position:absolute;top:0;bottom:18px;width:2px;background:var(--red);pointer-events:none}
+.slack{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,#e9f2e9 0 6px,#fff 6px 12px);border-left:1px dashed #3d8a5a}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:10px}
+.key i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{border-bottom:2px solid var(--ink);font-weight:600}
+td b{color:var(--blue)}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mute);margin-top:6px}
+.mini svg{width:100%;height:auto;display:block}
+.note{border:1px solid var(--rule);border-left:3px solid var(--amb);padding:12px 16px;font-size:15px}
+@media(max-width:600px){.gr,.axis{grid-template-columns:96px minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:reduce){.bar,.head{transition:none}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+<h1>Design B: one mux per core, walked across the synapses</h1>
+<p class="lede">Each neuron core has <b>one</b> 32:1 multiplexer. It looks up one synapse’s spike per clock cycle, in turn. That takes S cycles instead of one, but nothing else in the step is waiting for those spikes, so the step stays at <b>18 cycles</b>. It costs about <b>4× fewer LUTs</b> than giving every synapse its own mux. Measured in Vivado at N = 32, S = 8.</p>
+
+<div class="plate"><svg id="sch" viewBox="0 0 960 440" role="img" aria-label="Schematic of one neuron core in design B: the spike vector feeds one 32 to 1 mux, whose select comes from a rotating ring of source IDs; the mux output goes to whichever synapse slot holds the one-hot token this cycle."></svg></div>
+
+<div class="ctl">
+  <button id="play" class="on">Pause</button>
+  <button id="step">Next cycle</button>
+  <button id="reset">Restart step</button>
+  <label for="sS">Synapses per neuron, S <input id="sS" type="range" min="2" max="16" value="8"> <b id="sV">8</b></label>
+  <span class="cyc" id="cyc">c0</span>
+</div>
+<div class="say" id="say"></div>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="wrap">
+<h2>Why the walk is free: the spike only feeds h′, and h′ isn’t needed until the step ends</h2>
+<p>The incoming spike (AP) only goes into h′ = a·h + AP·k. The g′ update this step reads the <i>old</i> h, so this step’s spikes don’t reach the current until the next step. The ionic-current branch (7 + 8 cycles) and the I_total → V chain make the step 18 cycles long no matter what. The token walk only has to finish before the compare. The striped region is the slack it uses up.</p>
+<div class="gantt" id="gantt"></div>
+<div class="key">
+  <span><i style="background:var(--blue)"></i>slot k: AP lookup + h′ (2 cycles)</span>
+  <span><i style="background:#8a93a6"></i>synaptic chain (g′ → g_syn,c → I_syn)</span>
+  <span><i style="background:#c2641f"></i>ionic module and update</span>
+  <span><i style="background:var(--ink)"></i>I_total, V, compare</span>
+  <span><i style="background:repeating-linear-gradient(135deg,#e9f2e9 0 4px,#fff 4px 8px);border:1px solid #3d8a5a"></i>slack left</span>
+</div>
+<p class="small mute" id="gnote" style="margin-top:10px"></p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Design A next to design B: the same spike vector, S muxes versus one</h2>
+<div class="cols">
+<figure class="mini"><svg viewBox="0 0 440 250" role="img" aria-label="Design A: every synapse slot has its own src_id register and its own 32 to 1 mux, all reading the spike vector in the same cycle.">
+  <rect x="20" y="14" width="400" height="26" rx="3" fill="#fff" stroke="#10131a"/><text x="220" y="32" text-anchor="middle" font-size="13">S_prev (32 bits)</text>
+  <g id="aMux"></g>
+  <text x="220" y="240" text-anchor="middle" font-size="14" font-weight="600">A: one mux per slot, all slots in cycle 1</text>
+</svg><figcaption>Every slot gets its spike in cycle 1. Cost: S muxes per core, so 256 muxes at N = 32, S = 8.</figcaption></figure>
+<figure class="mini"><svg viewBox="0 0 440 250" role="img" aria-label="Design B: one 32 to 1 mux per core; a ring of src_id registers rotates its next entry onto the mux select each cycle, and a one-hot token picks which slot captures the result.">
+  <rect x="20" y="14" width="400" height="26" rx="3" fill="#fff" stroke="#10131a"/><text x="220" y="32" text-anchor="middle" font-size="13">S_prev (32 bits)</text>
+  <g id="bMux"></g>
+  <text x="220" y="240" text-anchor="middle" font-size="14" font-weight="600">B: one mux per core, slot k in cycle 1+k</text>
+</svg><figcaption>One mux per core, so 32 muxes in total. The ring and token are just flip-flops, and Vivado packs the ring into shift-register LUTs (SRLs).</figcaption></figure>
+</div>
+<p style="margin-top:18px"><b>In plain words.</b> Picture each neuron with a row of mailboxes, one per synapse, and the question “did a letter arrive from neuron X?” Design A hires one clerk per mailbox, and they all check at once. Design B hires one clerk who checks the mailboxes one after another. B’s clerk is slower, but the neuron is busy with a longer calculation anyway, so the clerk finishes before anyone is waiting on them.</p>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="wrap">
+<h2>Measured cost at N = 32, S = 8 (Vivado 2026.1, xck26, out of context)</h2>
+<div class="scroll"><table>
+<thead><tr><th>Design</th><th>Cycles / step</th><th>LUTs</th><th>FFs</th><th>Timing at 300 MHz</th></tr></thead>
+<tbody>
+<tr><td>A: one mux per slot</td><td>18</td><td>2,337</td><td>1,344</td><td>met, +0.55 ns</td></tr>
+<tr><td>B: one mux per core (Vivado defaults)</td><td>18</td><td><b>579</b></td><td><b>232</b></td><td>met, +0.81 ns</td></tr>
+<tr><td>B with every register kept as a flip-flop</td><td>18</td><td>480</td><td>1,600</td><td>–</td></tr>
+<tr><td>Matt’s FIFO + listeners (his table, not synthesized by us)</td><td>max(18, K + 5)</td><td>≈708</td><td>≈2,100</td><td>–</td></tr>
+</tbody></table></div>
+<p class="small mute" style="margin-top:10px">Spike delivery only: the spike vector, AP selection and src_id storage. With Vivado’s defaults, 160 of B’s LUTs are SRL shift registers holding the ring, and its 32 identical tokens merge into one. Cycle counts come from the xsim testbench, which ran 66 steps per run with K = 0…32 spikes and 0 errors. B stays at 18 cycles up to S = 15 and goes to 19 at S = 16.</p>
+<div class="note" style="margin-top:16px"><b>Not yet shown: 400–500 MHz.</b> The mux path measured 2.52 ns in B and 2.78 ns in A. That fits 300 MHz (3.33 ns) but not 400 MHz (2.5 ns) or 500 MHz (2.0 ns) unregistered. B’s fix is cheap: put a register halfway through the mux, which adds one cycle to each slot’s lookup. The walk’s slack absorbs that cycle up to S = 14. The h′ multiply was optimized away in these timing runs, so it still has to be timed.</div>
+</div></section>
+
+<script>
+{
+const N=32, rnd=(()=>{let s=20271;return()=>(s=s*16807%2147483647)/2147483647})();
+const sPrev=Array.from({length:N},()=>rnd()<.3?1:0);
+const pool=[...Array(N).keys()].sort(()=>rnd()-.5);
+let S=8, cyc=0, playing=true, timer=null;
+const $=id=>document.getElementById(id);
+const src=()=>pool.slice(0,S);
+const lev=s=>Math.ceil(Math.log2(9+s));
+function sched(s){ // matches rtl/step_top.v
+  const L=lev(s), sumGo=8, vRdy=sumGo+L+4, hLast=s+1, cmp=Math.max(vRdy,hLast+1);
+  return {L,sumGo,vRdy,hLast,cmp,len:cmp+1};
+}
+const ns='http://www.w3.org/2000/svg';
+function txt(x,y,t,o={}){return `<text x="${x}" y="${y}" font-size="${o.fs||13}" text-anchor="${o.a||'middle'}" fill="${o.c||'var(--ink)'}" font-weight="${o.w||400}">${t}</text>`}
+function draw(){
+  const sc=sched(S), ids=src(), k=cyc-1, walking=cyc>=1&&cyc<=S;
+  const rot=walking?k:(cyc>S?0:0);
+  const cw=27, x0=(960-N*cw)/2+1;
+  let g='';
+  // spike vector
+  g+=txt(x0,22,'S_prev: who spiked last step (filled = spike)',{a:'start',fs:14,w:600});
+  const sel=walking?ids[k]:-1;
+  for(let i=0;i<N;i++){
+    const on=sPrev[i], x=x0+i*cw, hi=i===sel;
+    g+=`<rect x="${x}" y="32" width="${cw-3}" height="26" rx="3" fill="${on?'var(--red)':'#fff'}" stroke="${hi?'var(--blue)':'#9aa1ad'}" stroke-width="${hi?3:1}"/>`;
+    g+=txt(x+(cw-3)/2,75,i,{fs:11,c:hi?'var(--blue)':'#8a8f99',w:hi?700:400});
+  }
+  // mux
+  const mx=600, my=120;
+  g+=`<path d="M${mx-70} ${my} L${mx+70} ${my} L${mx+38} ${my+70} L${mx-38} ${my+70} Z" fill="#fff" stroke="var(--ink)" stroke-width="2"/>`;
+  g+=txt(mx,my+32,'32:1 mux',{fs:15,w:600});
+  g+=txt(mx,my+52,'one per core',{fs:13,c:'var(--mute)'});
+  g+=txt(mx+80,my+20,'N inputs',{a:'start',fs:13,c:'var(--mute)'});
+  g+=`<path d="M${x0} 84 H${x0+N*cw-3}" stroke="#c4c8d0" stroke-width="6" stroke-linecap="round"/><path d="M${mx} 84 V${my}" stroke="#c4c8d0" stroke-width="6"/>`;
+  if(sel>=0){const bx=x0+sel*cw+(cw-3)/2;g+=`<path d="M${bx} 80 V84 H${mx} V${my}" fill="none" stroke="var(--blue)" stroke-width="2.5"/>`}
+  // ring
+  const rw=Math.min(46,(mx-110-40)/S), rx0=mx-110-S*rw, ry=my+22;
+  g+=txt(rx0,ry-12,'src_id ring (rotates 1 per cycle)',{a:'start',fs:14,w:600});
+  for(let j=0;j<S;j++){
+    const id=ids[(j+(walking?k:0))%S], x=rx0+j*rw, head=j===0;
+    g+=`<rect x="${x}" y="${ry}" width="${rw-3}" height="28" rx="3" fill="${head&&walking?'var(--blueSoft)':'#fff'}" stroke="${head?'var(--blue)':'#9aa1ad'}" stroke-width="${head?2:1}"/>`;
+    g+=txt(x+(rw-3)/2,ry+19,id,{fs:rw<30?11:13,w:head?700:400});
+  }
+  g+=`<path d="M${rx0+S*rw-3} ${ry+14} H${mx-46}" stroke="var(--blue)" stroke-width="2" marker-end="url(#ah)"/>`;
+  g+=txt((rx0+S*rw+mx-46)/2-6,ry-2,'select',{fs:13,c:'var(--blue)'});
+  g+=`<path d="M${rx0+(rw-3)/2} ${ry+28} V${ry+44} H${rx0+(S-.5)*rw-1.5} V${ry+31}" fill="none" stroke="#9aa1ad" stroke-width="1.5" marker-end="url(#ahg)"/>`;
+  g+=txt(rx0+S*rw/2,ry+58,'ring[0] goes to the select, then to the back of the ring',{fs:12,c:'var(--mute)'});
+  // AP out
+  const apY=my+70, busY=280, ap=sel>=0?sPrev[sel]:null;
+  g+=`<path d="M${mx} ${apY} V${busY}" stroke="${sel>=0?'var(--blue)':'#c4c8d0'}" stroke-width="3"/>`;
+  g+=txt(mx+12,apY+30,sel>=0?`AP = S_prev[${sel}] = ${ap}`:'AP',{a:'start',fs:14,w:600,c:sel>=0?'var(--blue)':'var(--mute)'});
+  // slots
+  const sw=Math.min(110,(960-60)/S), sx0=(960-S*sw)/2, sy=318;
+  g+=`<path d="M${sx0+(sw-6)/2} ${busY} H${sx0+(S-1)*sw+(sw-6)/2}" stroke="#c4c8d0" stroke-width="3"/>`;
+  g+=txt(sx0,busY-10,'one-hot token picks the slot that captures AP',{a:'start',fs:14,w:600});
+  for(let j=0;j<S;j++){
+    const x=sx0+j*sw, cx=x+(sw-6)/2, act=walking&&j===k, done=cyc>j+1||(cyc>S);
+    g+=`<path d="M${cx} ${busY} V${sy}" stroke="${act?'var(--blue)':'#c4c8d0'}" stroke-width="${act?3:1.5}"/>`;
+    g+=`<circle cx="${cx}" cy="${busY+16}" r="6" fill="${act?'var(--blue)':'#fff'}" stroke="${act?'var(--blue)':'#c4c8d0'}"/>`;
+    const got=done||act?sPrev[ids[j]]:null;
+    g+=`<rect x="${x}" y="${sy}" width="${sw-6}" height="64" rx="4" fill="${act?'var(--blueSoft)':got===1?'var(--redSoft)':'#fff'}" stroke="${act?'var(--blue)':'#9aa1ad'}" stroke-width="${act?2.5:1}"/>`;
+    if(sw>=48){g+=txt(cx,sy+18,`slot ${j}`,{fs:13,w:600});g+=txt(cx,sy+36,`from ${ids[j]}`,{fs:12,c:'var(--mute)'});g+=txt(cx,sy+55,got===null?'h′ waits':`AP ${got}`,{fs:12,c:got===1?'var(--red)':'var(--mute)',w:got===1?700:400})}
+    else{g+=txt(cx,sy+22,j,{fs:12,w:600});g+=txt(cx,sy+44,got===null?'·':got,{fs:13,c:got===1?'var(--red)':'var(--mute)',w:700})}
+  }
+  g+=txt(480,sy+90,'each slot is an h′ unit: h′ = a·h + AP·k_h (2 cycles)',{fs:13,c:'var(--mute)'});
+  $('sch').innerHTML=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0b4f8a"/></marker><marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9aa1ad"/></marker></defs>`+g;
+  $('cyc').textContent='c'+cyc;
+  let say;
+  if(cyc===0) say='<b>c0, swap.</b> S_prev takes last step’s spikes from S_next, and the token is set to slot 0. Nothing is looked up yet.';
+  else if(walking) say=`<b>c${cyc}, slot ${k}.</b> ring[0] holds ${ids[k]}, so the mux reads S_prev[${ids[k]}] = <b>${sPrev[ids[k]]}</b>${sPrev[ids[k]]?' (neuron '+ids[k]+' spiked)':''}. Only slot ${k} holds the token, so only it captures this AP. Next cycle the ring rotates and the token moves to slot ${k+1<S?k+1:'(done)'}.`;
+  else if(cyc<sc.cmp) say=`<b>c${cyc}.</b> Every slot has its AP, and the last h′ finished at c${sc.hLast}. The core is waiting on the ionic branch and the I_total → V chain, not on the walk. The ring is back in its original order.`;
+  else say=`<b>c${cyc}, compare.</b> V is checked against threshold and spikes go into S_next. Step length: <b>${sc.len} cycles</b>${sc.hLast+1>sc.vRdy?', one longer than design A because the walk ran past the slack':', the same as design A'}.`;
+  $('say').innerHTML=say;
+  gantt();
+}
+function gantt(){
+  const sc=sched(S), T=sc.len, pc=c=>(c/T*100).toFixed(3)+'%', w=n=>(n/T*100).toFixed(3)+'%';
+  const row=(n,bars,cls='')=>`<div class="gr ${cls}"><div class="n">${n}</div><div class="track">${bars}</div></div>`;
+  const bar=(a,len,col)=>`<div class="bar" style="left:${pc(a)};width:calc(${w(len)} - 2px);background:${col}"></div>`;
+  let h=row('swap',bar(0,1,'var(--ink)'));
+  for(let j=0;j<S;j++)h+=row(`slot ${j}`,bar(1+j,2,'var(--blue)'),'slot');
+  h+=row('g′ (old h)',bar(1,2,'#8a93a6'))+row('g_syn,c',bar(3,3,'#8a93a6'))+row('I_syn',bar(6,1,'#8a93a6'));
+  h+=row('ionic module',bar(1,7,'#c2641f'))+row('ionic update',bar(1,8,'#c2641f'));
+  h+=row(`I_total (${sc.L} levels)`,bar(sc.sumGo,sc.L,'var(--ink)'))+row('V update',bar(sc.sumGo+sc.L,4,'var(--ink)'))+row('compare',bar(sc.cmp,1,'var(--red)'));
+  const ticks=[...Array(T).keys()].filter(c=>c%($('gantt').clientWidth<520?4:T>20?2:1)===0).map(c=>`<span style="left:${(c+.5)/T*100}%">c${c}</span>`).join('');
+  h+=`<div class="axis"><div></div><div class="ticks">${ticks}</div></div>`;
+  $('gantt').innerHTML=h;
+  // slack + head overlay inside each track
+  const slackA=sc.hLast+1, slackLen=sc.cmp-slackA;
+  document.querySelectorAll('#gantt .track').forEach((t,i)=>{
+    if(i>=1&&i<=S&&slackLen>0&&i===S){t.insertAdjacentHTML('afterbegin',`<div class="slack" style="left:${pc(slackA)};width:${w(slackLen)}"></div>`)}
+    t.insertAdjacentHTML('beforeend',`<div class="head" style="left:calc(${pc(cyc+.5)} - 1px);bottom:0"></div>`);
+  });
+  $('gnote').textContent=slackLen>0
+    ?`S = ${S}: the last slot finishes at c${sc.hLast}, and compare is at c${sc.cmp}. That leaves ${slackLen} cycle${slackLen>1?'s':''} of slack, so B is ${sc.len} cycles, the same as A.`
+    :`S = ${S}: the walk ends at c${sc.hLast}, past where V is ready (c${sc.vRdy}), so compare slips to c${sc.cmp}. B is ${sc.len} cycles, one more than A.`;
+}
+function minis(){
+  // A: S muxes
+  let a='';const n=6;
+  for(let j=0;j<n;j++){const x=40+j*64;a+=`<path d="M${x+20} 40 V70" stroke="#c4c8d0" stroke-width="3"/><path d="M${x+2} 70 h36 l-9 34 h-18z" fill="#fff" stroke="#10131a"/><rect x="${x+2}" y="116" width="22" height="18" rx="3" fill="#e3edf7" stroke="#0b4f8a"/><text x="${x+13}" y="129" text-anchor="middle" font-size="11">id</text><path d="M${x+13} 116 V104" stroke="#0b4f8a"/><path d="M${x+28} 104 V170" stroke="#c1121f" stroke-width="2"/><rect x="${x+2}" y="170" width="36" height="30" rx="3" fill="#e3edf7" stroke="#0b4f8a"/><text x="${x+20}" y="190" text-anchor="middle" font-size="12">s${j}</text>`}
+  a+=`<text x="220" y="222" text-anchor="middle" font-size="13" fill="#5a6170">mux + src_id per slot, all fire in cycle 1</text>`;
+  $('aMux').innerHTML=a;
+  // B: one mux, ring, token
+  let b=`<path d="M220 40 V70" stroke="#c4c8d0" stroke-width="3"/><path d="M180 70 h80 l-16 40 h-48z" fill="#fff" stroke="#10131a" stroke-width="1.5"/><text x="220" y="95" text-anchor="middle" font-size="12">32:1</text>`;
+  for(let j=0;j<5;j++)b+=`<rect x="${30+j*26}" y="78" width="23" height="22" rx="3" fill="${j?'#fff':'#e3edf7'}" stroke="${j?'#9aa1ad':'#0b4f8a'}"/>`;
+  b+=`<path d="M156 89 H178" stroke="#0b4f8a" stroke-width="1.5"/><text x="88" y="70" text-anchor="middle" font-size="12" fill="#5a6170">src_id ring</text><path d="M41 100 v10 h104 v-8" fill="none" stroke="#9aa1ad"/>`;
+  b+=`<path d="M220 110 V140 M60 140 H380" stroke="#c1121f" stroke-width="2"/>`;
+  for(let j=0;j<6;j++){const x=40+j*64;b+=`<path d="M${x+20} 140 V170" stroke="${j===2?'#c1121f':'#c4c8d0'}" stroke-width="${j===2?2:1}"/><circle cx="${x+20}" cy="156" r="5" fill="${j===2?'#0b4f8a':'#fff'}" stroke="#0b4f8a"/><rect x="${x+2}" y="170" width="36" height="30" rx="3" fill="${j===2?'#e3edf7':'#fff'}" stroke="${j===2?'#0b4f8a':'#9aa1ad'}"/><text x="${x+20}" y="190" text-anchor="middle" font-size="12">s${j}</text>`}
+  b+=`<text x="220" y="222" text-anchor="middle" font-size="13" fill="#5a6170">token (filled dot) moves one slot per cycle</text>`;
+  $('bMux').innerHTML=b;
+}
+function tick(){cyc=(cyc+1)%sched(S).len;draw()}
+function start(){clearInterval(timer);if(playing)timer=setInterval(tick,matchMedia('(prefers-reduced-motion: reduce)').matches?1600:900)}
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';$('play').classList.toggle('on',playing);start()};
+$('step').onclick=()=>{playing=false;$('play').textContent='Play';$('play').classList.remove('on');start();tick()};
+$('reset').onclick=()=>{cyc=0;draw()};
+$('sS').oninput=e=>{S=+e.target.value;$('sV').textContent=S;cyc=Math.min(cyc,sched(S).len-1);draw()};
+minis();draw();start();
+const gro=new ResizeObserver(()=>gantt());gro.observe($('gantt'));
+}
+</script>
+</body>
+</html>
