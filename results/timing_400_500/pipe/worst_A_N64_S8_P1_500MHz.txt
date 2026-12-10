@@ -1,0 +1,68 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+--------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version      : Vivado v.2026.1 (win64) Build 6511674 Tue Jun 16 11:02:23 MDT 2026
+| Date              : Wed Dec  9 19:54:05 2026
+| Host              : Window_VM_InMac running 64-bit major release  (build 9200)
+| Command           : report_timing -max_paths 1 -file worst_A_N64_S8_P1_500MHz.txt
+| Design            : step_top
+| Device            : xck26-sfvc784
+| Speed File        : -2LV  PRODUCTION 1.31 12-08-2025
+| Design State      : Routed
+| Temperature Grade : C
+--------------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Report
+
+Slack (VIOLATED) :        -0.144ns  (required time - arrival time)
+  Source:                 des_a.u_del/u_sv/s_prev_reg[56]/C
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@1.000ns period=2.000ns})
+  Destination:            des_a.u_del/core[33].u_sel/slot[2].u_mux/level[0].out_bit[14].used.reg_stage.q_reg/D
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@1.000ns period=2.000ns})
+  Path Group:             clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            2.000ns  (clk rise@2.000ns - clk rise@0.000ns)
+  Data Path Delay:        2.140ns  (logic 0.198ns (9.252%)  route 1.942ns (90.748%))
+  Logic Levels:           1  (LUT6=1)
+  Clock Path Skew:        -0.013ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.029ns = ( 2.029 - 2.000 ) 
+    Source Clock Delay      (SCD):    0.042ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.035ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk rise edge)        0.000     0.000 r  <hidden>
+                                                      0.000     0.000 r  clk
+                         net (fo=19410, unset)        0.042     0.042    des_a.u_del/u_sv/clk
+    SLICE_X30Y155        FDRE                                         r  des_a.u_del/u_sv/s_prev_reg[56]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X30Y155        FDRE (Prop_EFF2_SLICEL_C_Q)
+                                                      0.116     0.158 r  des_a.u_del/u_sv/s_prev_reg[56]/Q
+                         net (fo=512, routed)         1.876     2.034    des_a.u_del/u_sv/s_prev[56]
+    SLICE_X11Y140        LUT6 (Prop_G6LUT_SLICEL_I5_O)
+                                                      0.082     2.116 r  des_a.u_del/u_sv/slot[2].u_mux/level[0].out_bit[14].used.m__13/O
+                         net (fo=1, routed)           0.066     2.182    des_a.u_del/core[33].u_sel/slot[2].u_mux/level[0].out_bit[14].used.m_30
+    SLICE_X11Y140        FDRE                                         r  des_a.u_del/core[33].u_sel/slot[2].u_mux/level[0].out_bit[14].used.reg_stage.q_reg/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk rise edge)        2.000     2.000 r  <hidden>
+                                                      0.000     2.000 r  clk
+                         net (fo=19410, unset)        0.029     2.029    des_a.u_del/core[33].u_sel/slot[2].u_mux/clk
+    SLICE_X11Y140        FDRE                                         r  des_a.u_del/core[33].u_sel/slot[2].u_mux/level[0].out_bit[14].used.reg_stage.q_reg/C
+                         clock pessimism              0.000     2.029    <hidden>
+                         clock uncertainty           -0.035     1.994    <hidden>
+    SLICE_X11Y140        FDRE (Setup_GFF_SLICEL_C_D)
+                                                      0.044     2.038    des_a.u_del/core[33].u_sel/slot[2].u_mux/level[0].out_bit[14].used.reg_stage.q_reg
+  -------------------------------------------------------------------
+                         required time                          2.038    <hidden>
+                         arrival time                          -2.182    <hidden>
+  -------------------------------------------------------------------
+                         slack                                 -0.144    <hidden>
+
+
+
+

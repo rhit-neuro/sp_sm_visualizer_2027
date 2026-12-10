@@ -1,0 +1,74 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+--------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version      : Vivado v.2026.1 (win64) Build 6511674 Tue Jun 16 11:02:23 MDT 2026
+| Date              : Wed Dec  9 18:54:34 2026
+| Host              : Window_VM_InMac running 64-bit major release  (build 9200)
+| Command           : report_timing -max_paths 1 -file worst_B_N32_S8_P0_500MHz.txt
+| Design            : step_top
+| Device            : xck26-sfvc784
+| Speed File        : -2LV  PRODUCTION 1.31 12-08-2025
+| Design State      : Routed
+| Temperature Grade : C
+--------------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Report
+
+Slack (VIOLATED) :        -0.150ns  (required time - arrival time)
+  Source:                 des_b.u_del/core[9].u_sel/ring_reg[0][1]/C
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@1.000ns period=2.000ns})
+  Destination:            hp[78].u_hp/ap_q_reg/D
+                            (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@1.000ns period=2.000ns})
+  Path Group:             clk
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            2.000ns  (clk rise@2.000ns - clk rise@0.000ns)
+  Data Path Delay:        2.146ns  (logic 0.572ns (26.651%)  route 1.574ns (73.349%))
+  Logic Levels:           3  (LUT6=2 MUXF7=1)
+  Clock Path Skew:        -0.014ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    0.029ns = ( 2.029 - 2.000 ) 
+    Source Clock Delay      (SCD):    0.043ns
+    Clock Pessimism Removal (CPR):    0.000ns
+  Clock Uncertainty:      0.035ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Total Input Jitter      (TIJ):    0.000ns
+    Discrete Jitter          (DJ):    0.000ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk rise edge)        0.000     0.000 r  <hidden>
+                                                      0.000     0.000 r  clk
+                         net (fo=3738, unset)         0.043     0.043    des_b.u_del/core[9].u_sel/clk
+    SLICE_X24Y54         FDRE                                         r  des_b.u_del/core[9].u_sel/ring_reg[0][1]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X24Y54         FDRE (Prop_FFF2_SLICEM_C_Q)
+                                                      0.116     0.159 r  des_b.u_del/core[9].u_sel/ring_reg[0][1]/Q
+                         net (fo=10, routed)          0.375     0.534    des_b.u_del/u_sv/chain[10]_9[1]
+    SLICE_X26Y55         LUT6 (Prop_F6LUT_SLICEL_I2_O)
+                                                      0.224     0.758 r  des_b.u_del/u_sv/hp[79].u_hp_i_8/O
+                         net (fo=1, routed)           0.015     0.773    des_b.u_del/u_sv/core[9].u_sel/u_mux/level[1].out_bit[1].used.four[0]
+    SLICE_X26Y55         MUXF7 (Prop_F7MUX_EF_SLICEL_I0_O)
+                                                      0.096     0.869 r  des_b.u_del/u_sv/hp[79].u_hp_i_3/O
+                         net (fo=1, routed)           0.322     1.191    des_b.u_del/u_sv/hp[79].u_hp_i_3_n_0
+    SLICE_X23Y54         LUT6 (Prop_F6LUT_SLICEL_I1_O)
+                                                      0.136     1.327 r  des_b.u_del/u_sv/hp[79].u_hp_i_1/O
+                         net (fo=8, routed)           0.863     2.189    hp[78].u_hp/ap
+    SLICE_X22Y62         FDRE                                         r  hp[78].u_hp/ap_q_reg/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk rise edge)        2.000     2.000 r  <hidden>
+                                                      0.000     2.000 r  clk
+                         net (fo=3738, unset)         0.029     2.029    hp[78].u_hp/clk
+    SLICE_X22Y62         FDRE                                         r  hp[78].u_hp/ap_q_reg/C
+                         clock pessimism              0.000     2.029    <hidden>
+                         clock uncertainty           -0.035     1.994    <hidden>
+    SLICE_X22Y62         FDRE (Setup_AFF2_SLICEL_C_D)
+                                                      0.046     2.040    hp[78].u_hp/ap_q_reg
+  -------------------------------------------------------------------
+                         required time                          2.040    <hidden>
+                         arrival time                          -2.189    <hidden>
+  -------------------------------------------------------------------
+                         slack                                 -0.150    <hidden>
+
+
+
+

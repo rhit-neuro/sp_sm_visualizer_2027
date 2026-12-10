@@ -1,0 +1,99 @@
+#-----------------------------------------------------------
+# xsim v2026.1 (64-bit)
+# SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+# IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+# SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+# Start of session at: Wed Dec  9 17:41:40 2026
+# Process ID         : 4692
+# Current directory  : C:/Users/Public/spike_delivery_build/sim
+# Command line       : xsim.exe -log sim_1_32_14_1.log -mode tcl -source {xsim.dir/snap_1_32_14_1/xsim_script.tcl}
+# Log file           : C:/Users/Public/spike_delivery_build/sim/sim_1_32_14_1.log
+# Journal file       : C:/Users/Public/spike_delivery_build/sim\xsim.jou
+# Running On         : Window_VM_InMac
+# Platform           : Windows 11
+# Operating System   : 26300
+# Processor Detail   : Apple silicon
+# CPU Frequency      : 1998 MHz
+# CPU Physical cores : 4
+# CPU Logical cores  : 4
+# Host memory        : 12878 MB
+# Swap memory        : 805 MB
+# Total Virtual      : 13684 MB
+# Available Virtual  : 8098 MB
+#-----------------------------------------------------------
+source xsim.dir/snap_1_32_14_1/xsim_script.tcl
+# xsim {snap_1_32_14_1} -autoloadwcfg -runall
+Time resolution is 1 ps
+run -all
+DESIGN=B N=32 S=14 PIPE=1 LEV=5 expected: h' last cycle c17, 19 cycles/step
+RESULT design=B N=32 S=14 step=0 K=0 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=1 K=0 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=2 K=1 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=3 K=2 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=4 K=3 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=5 K=4 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=6 K=5 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=7 K=6 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=8 K=7 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=9 K=8 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=10 K=9 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=11 K=10 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=12 K=11 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=13 K=12 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=14 K=13 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=15 K=14 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=16 K=15 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=17 K=16 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=18 K=17 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=19 K=18 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=20 K=19 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=21 K=20 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=22 K=21 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=23 K=22 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=24 K=23 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=25 K=24 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=26 K=25 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=27 K=26 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=28 K=27 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=29 K=28 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=30 K=29 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=31 K=30 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=32 K=31 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=33 K=32 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=34 K=0 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=35 K=1 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=36 K=2 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=37 K=3 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=38 K=4 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=39 K=5 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=40 K=6 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=41 K=7 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=42 K=8 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=43 K=9 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=44 K=10 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=45 K=11 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=46 K=12 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=47 K=13 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=48 K=14 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=49 K=15 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=50 K=16 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=51 K=17 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=52 K=18 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=53 K=19 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=54 K=20 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=55 K=21 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=56 K=22 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=57 K=23 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=58 K=24 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=59 K=25 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=60 K=26 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=61 K=27 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=62 K=28 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=63 K=29 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=64 K=30 h_last=c17 cycles=19
+RESULT design=B N=32 S=14 step=65 K=31 h_last=c17 cycles=19
+h' value checks: 0 mismatches against the reference h' = (a_r*h >> 16) + (AP ? k_h : 0)
+SUMMARY design=B N=32 S=14 PIPE=1 steps=66 K=0..32 h_last=c17..c17 cycles/step=19..19 expected=19 errors=0 PASS
+$finish called at time : 17070 ns : File "Z:/sp_sm_visualizer_2027/sim/tb_spike_delivery.v" Line 170
+exit
+INFO: [Common 17-206] Exiting xsim at Wed Dec  9 17:41:47 2026...

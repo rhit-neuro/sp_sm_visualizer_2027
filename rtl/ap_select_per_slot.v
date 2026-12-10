@@ -1,14 +1,15 @@
 // ap_select_per_slot.v   (DESIGN A: one mux per slot)
 // One neuron core. Each of its S synapse slots stores a src_id in
 // flip-flops and has its OWN 1-bit N:1 mux:  ap[k] = s_prev[src_id[k]].
-// All S APs are valid in cycle 1 (the cycle after step_en).
+// All S APs are valid in cycle 1+PIPE (PIPE = mux pipeline registers, see mux_pipe.v).
 //
 // src_id loading: a simple shift chain (cfg_en shifts one value in).
 //   cfg_in -> src_id[S-1] -> ... -> src_id[0] -> cfg_out (next core)
 module ap_select_per_slot #(
-    parameter N   = 32,
-    parameter S   = 8,
-    parameter IDW = $clog2(N)
+    parameter N    = 32,
+    parameter S    = 8,
+    parameter IDW  = $clog2(N),
+    parameter PIPE = 0
 )(
     input  wire           clk,
     input  wire           cfg_en,
@@ -35,7 +36,9 @@ module ap_select_per_slot #(
     genvar s;
     generate
         for (s = 0; s < S; s = s + 1) begin : slot
-            assign ap[s] = s_prev[src_id[s]];
+            mux_pipe #(.N(N), .IDW(IDW), .PIPE(PIPE)) u_mux (
+                .clk(clk), .din(s_prev), .sel(src_id[s]), .dout(ap[s])
+            );
         end
     endgenerate
 endmodule

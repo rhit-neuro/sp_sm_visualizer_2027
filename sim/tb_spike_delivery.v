@@ -12,13 +12,15 @@ module tb_spike_delivery;
     parameter N      = 32;
     parameter S      = 8;
     parameter SEED   = 1;
+    parameter PIPE   = 0;          // mux pipeline registers
+    localparam HLAT   = 3;          // h' unit latency (fully registered DSP48E2)
     localparam IDW    = $clog2(N);
     localparam LEV    = $clog2(9 + S);
     localparam NSTEPS = 2 * (N + 1);
 
     // expected numbers from the visualizer's schedule()
     localparam V_END   = 8 + LEV + 4 - 1;                 // last V-update cycle
-    localparam H_END   = (DESIGN == 0) ? 2 : (S + 1);     // last h' cycle
+    localparam H_END   = (DESIGN == 0) ? (PIPE + HLAT) : (S - 1 + PIPE + HLAT);   // last h' cycle
     localparam M1      = (V_END > H_END) ? V_END : H_END;
     localparam M2      = (M1 > 8) ? M1 : 8;
     localparam L_EXP   = M2 + 2;                          // cycles per step
@@ -34,7 +36,7 @@ module tb_spike_delivery;
     wire           step_en, cmp_en, h_all_done;
     wire [N*S-1:0] ap_seen;
 
-    step_top #(.DESIGN(DESIGN), .N(N), .S(S)) dut (
+    step_top #(.DESIGN(DESIGN), .N(N), .S(S), .PIPE(PIPE)) dut (
         .clk(clk), .rst(rst), .run(run), .spike_in(spike_in),
         .cfg_en(cfg_en), .cfg_in(cfg_in),
         .a_r(16'd49152),      // 0.75 = 1 - dt/tau_rise
@@ -51,6 +53,7 @@ module tb_spike_delivery;
     integer i, k, idx, cnt, seed;
     integer step, cyc, h_last, period, kdel, errors, h_seen;
     integer pmin, pmax, hmin, hmax;
+    integer h_errors = 0;
 
     // ---- pick K distinct random neurons ----
     task make_pattern;
@@ -91,8 +94,8 @@ module tb_spike_delivery;
         @(negedge clk);
         cfg_en = 0;
 
-        $display("DESIGN=%s N=%0d S=%0d LEV=%0d expected: h' last cycle c%0d, %0d cycles/step",
-                 (DESIGN == 0) ? "A" : "B", N, S, LEV, H_END, L_EXP);
+        $display("DESIGN=%s N=%0d S=%0d PIPE=%0d LEV=%0d expected: h' last cycle c%0d, %0d cycles/step",
+                 (DESIGN == 0) ? "A" : "B", N, S, PIPE, LEV, H_END, L_EXP);
 
         run          = 1;
         step         = -1;
@@ -135,14 +138,19 @@ module tb_spike_delivery;
                 cyc = cyc + 1;
             end
 
-            // first cycle where every h' is done -> last h' cycle was the one before
-            if (!step_en && cyc >= 1 && h_all_done && !h_seen) begin
+            // first cycle where every real h' done flag is set -> last h' cycle was the one before
+            if (!step_en && cyc >= 1 && (&dut.hp_done) && !h_seen) begin
                 h_seen = 1;
                 h_last = cyc - 1;
             end
 
             // at compare, every slot's AP must equal S_prev[src_id]
             if (cmp_en && step >= 0) begin
+                // the controller's fixed schedule must not compare before every h' is really done
+                if ((&dut.hp_done) !== 1'b1) begin
+                    $display("ERROR: step %0d: compare happened before every h' unit finished", step);
+                    errors = errors + 1;
+                end
                 for (i = 0; i < N*S; i = i + 1) begin
                     if (ap_seen[i] !== exp_sprev[src[i]]) begin
                         if (errors < 10)
@@ -154,11 +162,39 @@ module tb_spike_delivery;
             end
         end
 
-        $display("SUMMARY design=%s N=%0d S=%0d steps=%0d K=0..%0d h_last=c%0d..c%0d cycles/step=%0d..%0d expected=%0d errors=%0d %s",
-                 (DESIGN == 0) ? "A" : "B", N, S, NSTEPS, N, hmin, hmax, pmin, pmax, L_EXP, errors,
+        errors = errors + h_errors;
+        $display("h' value checks: %0d mismatches against the reference h' = (a_r*h >> 16) + (AP ? k_h : 0)", h_errors);
+        $display("SUMMARY design=%s N=%0d S=%0d PIPE=%0d steps=%0d K=0..%0d h_last=c%0d..c%0d cycles/step=%0d..%0d expected=%0d errors=%0d %s",
+                 (DESIGN == 0) ? "A" : "B", N, S, PIPE, NSTEPS, N, hmin, hmax, pmin, pmax, L_EXP, errors,
                  (errors == 0) ? "PASS" : "FAIL");
         $finish;
     end
+
+    // ---- per-slot h' value check ----
+    // Each slot keeps its own reference h. At every compare the DUT's h (the DSP's
+    // P register) must equal  (a_r*h_ref >> 16) + (AP ? k_h : 0)  with a_r = 0.75, k_h = 0.75.
+
+    genvar g;
+    generate
+        for (g = 0; g < N*S; g = g + 1) begin : hchk
+            reg [14:0] h_ref = 0;
+            reg [30:0] prod;
+            always @(negedge clk) begin
+                if (cmp_en && step >= 0) begin
+                    prod = h_ref * 16'd49152;
+                    if (exp_sprev[src[g]])
+                        h_ref = prod[30:16] + 15'd6144;
+                    else
+                        h_ref = prod[30:16];
+                    if (dut.hp[g].h_val !== h_ref) begin
+                        if (h_errors < 5)
+                            $display("ERROR: step %0d slot %0d: h=%0d expected %0d", step, g, dut.hp[g].h_val, h_ref);
+                        h_errors = h_errors + 1;
+                    end
+                end
+            end
+        end
+    endgenerate
 
     initial begin
         #2000000;

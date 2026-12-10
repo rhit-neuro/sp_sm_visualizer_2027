@@ -1,0 +1,292 @@
+#-----------------------------------------------------------
+# xsim v2026.1 (64-bit)
+# SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+# IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+# SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+# Start of session at: Wed Dec  9 17:44:53 2026
+# Process ID         : 6028
+# Current directory  : C:/Users/Public/spike_delivery_build/sim
+# Command line       : xsim.exe -log sim_1_128_8_2.log -mode tcl -source {xsim.dir/snap_1_128_8_2/xsim_script.tcl}
+# Log file           : C:/Users/Public/spike_delivery_build/sim/sim_1_128_8_2.log
+# Journal file       : C:/Users/Public/spike_delivery_build/sim\xsim.jou
+# Running On         : Window_VM_InMac
+# Platform           : Windows 11
+# Operating System   : 26300
+# Processor Detail   : Apple silicon
+# CPU Frequency      : 1998 MHz
+# CPU Physical cores : 4
+# CPU Logical cores  : 4
+# Host memory        : 12878 MB
+# Swap memory        : 805 MB
+# Total Virtual      : 13684 MB
+# Available Virtual  : 8101 MB
+#-----------------------------------------------------------
+source xsim.dir/snap_1_128_8_2/xsim_script.tcl
+# xsim {snap_1_128_8_2} -autoloadwcfg -runall
+Time resolution is 1 ps
+run -all
+DESIGN=B N=128 S=8 PIPE=2 LEV=5 expected: h' last cycle c12, 18 cycles/step
+RESULT design=B N=128 S=8 step=0 K=0 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=1 K=0 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=2 K=1 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=3 K=2 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=4 K=3 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=5 K=4 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=6 K=5 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=7 K=6 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=8 K=7 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=9 K=8 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=10 K=9 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=11 K=10 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=12 K=11 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=13 K=12 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=14 K=13 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=15 K=14 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=16 K=15 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=17 K=16 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=18 K=17 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=19 K=18 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=20 K=19 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=21 K=20 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=22 K=21 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=23 K=22 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=24 K=23 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=25 K=24 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=26 K=25 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=27 K=26 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=28 K=27 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=29 K=28 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=30 K=29 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=31 K=30 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=32 K=31 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=33 K=32 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=34 K=33 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=35 K=34 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=36 K=35 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=37 K=36 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=38 K=37 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=39 K=38 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=40 K=39 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=41 K=40 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=42 K=41 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=43 K=42 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=44 K=43 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=45 K=44 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=46 K=45 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=47 K=46 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=48 K=47 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=49 K=48 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=50 K=49 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=51 K=50 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=52 K=51 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=53 K=52 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=54 K=53 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=55 K=54 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=56 K=55 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=57 K=56 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=58 K=57 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=59 K=58 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=60 K=59 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=61 K=60 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=62 K=61 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=63 K=62 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=64 K=63 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=65 K=64 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=66 K=65 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=67 K=66 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=68 K=67 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=69 K=68 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=70 K=69 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=71 K=70 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=72 K=71 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=73 K=72 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=74 K=73 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=75 K=74 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=76 K=75 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=77 K=76 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=78 K=77 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=79 K=78 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=80 K=79 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=81 K=80 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=82 K=81 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=83 K=82 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=84 K=83 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=85 K=84 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=86 K=85 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=87 K=86 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=88 K=87 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=89 K=88 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=90 K=89 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=91 K=90 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=92 K=91 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=93 K=92 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=94 K=93 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=95 K=94 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=96 K=95 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=97 K=96 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=98 K=97 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=99 K=98 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=100 K=99 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=101 K=100 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=102 K=101 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=103 K=102 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=104 K=103 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=105 K=104 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=106 K=105 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=107 K=106 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=108 K=107 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=109 K=108 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=110 K=109 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=111 K=110 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=112 K=111 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=113 K=112 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=114 K=113 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=115 K=114 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=116 K=115 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=117 K=116 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=118 K=117 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=119 K=118 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=120 K=119 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=121 K=120 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=122 K=121 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=123 K=122 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=124 K=123 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=125 K=124 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=126 K=125 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=127 K=126 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=128 K=127 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=129 K=128 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=130 K=0 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=131 K=1 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=132 K=2 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=133 K=3 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=134 K=4 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=135 K=5 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=136 K=6 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=137 K=7 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=138 K=8 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=139 K=9 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=140 K=10 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=141 K=11 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=142 K=12 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=143 K=13 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=144 K=14 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=145 K=15 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=146 K=16 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=147 K=17 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=148 K=18 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=149 K=19 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=150 K=20 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=151 K=21 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=152 K=22 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=153 K=23 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=154 K=24 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=155 K=25 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=156 K=26 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=157 K=27 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=158 K=28 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=159 K=29 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=160 K=30 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=161 K=31 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=162 K=32 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=163 K=33 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=164 K=34 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=165 K=35 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=166 K=36 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=167 K=37 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=168 K=38 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=169 K=39 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=170 K=40 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=171 K=41 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=172 K=42 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=173 K=43 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=174 K=44 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=175 K=45 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=176 K=46 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=177 K=47 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=178 K=48 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=179 K=49 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=180 K=50 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=181 K=51 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=182 K=52 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=183 K=53 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=184 K=54 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=185 K=55 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=186 K=56 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=187 K=57 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=188 K=58 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=189 K=59 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=190 K=60 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=191 K=61 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=192 K=62 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=193 K=63 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=194 K=64 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=195 K=65 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=196 K=66 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=197 K=67 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=198 K=68 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=199 K=69 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=200 K=70 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=201 K=71 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=202 K=72 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=203 K=73 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=204 K=74 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=205 K=75 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=206 K=76 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=207 K=77 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=208 K=78 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=209 K=79 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=210 K=80 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=211 K=81 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=212 K=82 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=213 K=83 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=214 K=84 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=215 K=85 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=216 K=86 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=217 K=87 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=218 K=88 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=219 K=89 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=220 K=90 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=221 K=91 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=222 K=92 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=223 K=93 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=224 K=94 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=225 K=95 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=226 K=96 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=227 K=97 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=228 K=98 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=229 K=99 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=230 K=100 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=231 K=101 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=232 K=102 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=233 K=103 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=234 K=104 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=235 K=105 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=236 K=106 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=237 K=107 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=238 K=108 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=239 K=109 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=240 K=110 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=241 K=111 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=242 K=112 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=243 K=113 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=244 K=114 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=245 K=115 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=246 K=116 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=247 K=117 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=248 K=118 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=249 K=119 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=250 K=120 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=251 K=121 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=252 K=122 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=253 K=123 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=254 K=124 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=255 K=125 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=256 K=126 h_last=c12 cycles=18
+RESULT design=B N=128 S=8 step=257 K=127 h_last=c12 cycles=18
+h' value checks: 0 mismatches against the reference h' = (a_r*h >> 16) + (AP ? k_h : 0)
+SUMMARY design=B N=128 S=8 PIPE=2 steps=258 K=0..128 h_last=c12..c12 cycles/step=18..18 expected=18 errors=0 PASS
+$finish called at time : 56730 ns : File "Z:/sp_sm_visualizer_2027/sim/tb_spike_delivery.v" Line 170
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:06 . Memory (MB): peak = 410.582 ; gain = 0.000
+exit
+INFO: [Common 17-206] Exiting xsim at Wed Dec  9 17:45:06 2026...

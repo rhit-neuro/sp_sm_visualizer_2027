@@ -2,7 +2,8 @@
 module delivery_b #(
     parameter N   = 32,
     parameter S   = 8,
-    parameter IDW = $clog2(N)
+    parameter IDW  = $clog2(N),
+    parameter PIPE = 0          // mux pipeline registers (see mux_pipe.v)
 )(
     input  wire           clk,
     input  wire           rst,
@@ -27,7 +28,7 @@ module delivery_b #(
     genvar i;
     generate
         for (i = 0; i < N; i = i + 1) begin : core
-            ap_select_per_core #(.N(N), .S(S), .IDW(IDW)) u_sel (
+            ap_select_per_core #(.N(N), .S(S), .IDW(IDW), .PIPE(PIPE)) u_sel (
                 .clk(clk), .rst(rst), .step_en(step_en), .cfg_en(cfg_en),
                 .cfg_in(chain[i]), .cfg_out(chain[i+1]),
                 .s_prev(s_prev), .ap(ap[i]), .slot_en(slot_en[i*S +: S])
