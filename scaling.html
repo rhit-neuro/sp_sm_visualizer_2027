@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Spike Delivery Scaling</title>
-<meta name="claude:search" content="Interactive charts comparing two spike-delivery designs for a neuron-core FPGA: one mux per synapse and one mux per core. Shows LUT and flip-flop use as neuron and synapse counts grow, cycles per step against neurons and synapses, and the clock speed each measured configuration reaches. Measured Vivado points sit on top of model lines, with controls for neurons, synapses and pipelining.">
+<meta name="claude:search" content="Interactive charts comparing two spike-delivery designs for a neuron-core FPGA: one mux per synapse and one mux per core. Shows LUT and flip-flop use as neuron and synapse counts grow, and the clock speed each measured configuration reaches. Measured Vivado points sit on top of model lines, with controls for synapse count and pipelining.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap">
 <style>
 /* VOICE work: engineering comparison for the team and clients, newspaper-graphics restraint
    IDEA a figure plate from a hardware paper: three numbered figures, model lines with measured dots
-   PICTURE size vs neurons (LUT, FF), cycles vs neurons and vs synapses, clock speed per measured build
+   PICTURE size vs neurons (LUT, FF), clock speed per measured build
    COLOUR white, ink #10131a; series A #265d97, B #3d8a5a (validated); reference lines grey
    TYPE Literata 600 + Literata
    LAYOUT controls bar on top, each figure full width with two panels side by side, stacking under 760px */
@@ -66,13 +66,13 @@ code{font-size:13px;overflow-wrap:anywhere}
 </head>
 <body>
 <section class="band" style="padding-bottom:12px"><div class="wrap">
-<h1>One mux per core holds 18 cycles at every size and needs a fraction of the logic</h1>
+<h1>One mux per core needs a fraction of the logic and still reaches 500 MHz</h1>
 <p class="lede">These charts compare two ways to deliver spikes:</p>
 <ul class="lede" style="margin:0 0 10px;padding-left:22px;max-width:72ch">
 <li><b style="color:var(--A)">A</b>, one mux per synapse;</li>
 <li><b style="color:var(--B)">B</b>, one mux per core.</li>
 </ul>
-<p class="lede">A’s size grows with N²·S, and at N = 64 it misses 500 MHz. B’s mux has no S factor, and it meets 500 MHz at N = 32 and 64. Lines are models, and dots are measured in Vivado or xsim.</p>
+<p class="lede">A’s size grows with N²·S, and at N = 64 it misses 500 MHz. B’s mux has no S factor, and it meets 500 MHz at N = 32 and 64. Both designs take 17–18 cycles per step at every N, measured in xsim (B needs 13 or fewer synapses per neuron for that), so the differences that matter are size and clock speed. Lines are models, and dots are measured in Vivado.</p>
 </div></section>
 
 <div class="bar"><div class="wrap">
@@ -91,18 +91,8 @@ code{font-size:13px;overflow-wrap:anywhere}
 </div>
 </div></section>
 
-<section class="band" style="background:var(--soft)"><div class="wrap">
-<h2>2. Cycles per step: neither design depends on N or on how many neurons spike; B goes up only past S = 13</h2>
-<p class="small mute">xsim ran every spike count from K = 0 to N at each measured point, and the cycle count never changed with K. B’s cycles go up only when S passes its slack.</p>
-<div class="legend" id="lg2"></div>
-<div class="pan">
-  <div><p class="ph">Cycles vs neurons N, at S = <span class="vS"></span></p><div class="fig" id="f2a"></div></div>
-  <div><p class="ph">Cycles vs synapses S</p><div class="fig" id="f2b"></div></div>
-</div>
-</div></section>
-
 <section class="band"><div class="wrap">
-<h2>3. Clock speed: B reaches 500 MHz at N = 32 and 64, while A misses it at 64</h2>
+<h2>2. Clock speed: B reaches 500 MHz at N = 32 and 64, while A misses it at 64</h2>
 <p class="small mute">These are measured place-and-route runs at S = 8, including the N·S h′ DSPs. Each run targeted 500 MHz. The estimated top speed is 1 / (2.0 ns − slack), and the step time is 18 cycles at that speed. Out-of-context results are optimistic.</p>
 <div class="rows" id="f3"></div>
 <p class="small mute" style="margin-top:12px">Not measured: N = 128, which needs more than the VM’s 12 GB of RAM.</p>
@@ -110,17 +100,10 @@ code{font-size:13px;overflow-wrap:anywhere}
 <p><b>Mux LUTs:</b> mux(N) = ⌈N/4⌉ + ⌈N/32⌉ for N ≥ 32, which gives 9 LUTs for 32:1, as measured.</p>
 <p><b>A:</b> LUT = N·S·mux(N) + N. FF = 2N + N·S·log₂N. PIPE = 1 adds N·S·(⌈N/4⌉ + log₂N − 2) FFs.</p>
 <p><b>B (Vivado defaults):</b> LUT = N·mux(N) + N + N·log₂N·⌈(S−1)/16⌉ (SRL ring) + 3N (control, fitted at N = 32, S = 8). FF = 2N + N·log₂N + S. PIPE = 1 adds N·(⌈N/4⌉ + log₂N − 2) + S FFs.</p>
-<p><b>Cycles:</b> LEV = ⌈log₂(9 + S)⌉.</p>
-<ul style="margin:0 0 10px;padding-left:22px">
-<li>A = 13 + LEV.</li>
-<li>B = max(13 + LEV, S + PIPE + 4).</li>
-</ul>
-<p>These follow <code>rtl/step_top.v</code>, which uses NeuronCore stage latencies of 2/3/1/7/8/4 and a 3-cycle h′.</p>
 <p><b>Measured dots:</b></p>
 <ul style="margin:0 0 10px;padding-left:22px">
 <li>Size: synthesis at N = 32, S = 8, PIPE = 0, in <code>results/results.md</code>.</li>
-<li>Cycles: xsim, in <code>results/timing_400_500.md</code>.</li>
-<li>Clock: place and route, in the same file.</li>
+<li>Clock: place and route, in <code>results/timing_400_500.md</code>.</li>
 </ul></details>
 </div></section>
 
@@ -130,20 +113,15 @@ const $=id=>document.getElementById(id);
 const st={S:8,N:32,P:1};
 const lg=n=>Math.log2(n), cl=Math.ceil;
 const mux=N=>cl(N/4)+(N>=32?cl(N/32):0);
-const LEV=S=>cl(lg(9+S));
-const ticks=m=>{const st=m>80?40:m>40?20:10;return [...Array(Math.floor(m/st)+1).keys()].map(i=>i*st)};
 const size={
   A:(N,S,P)=>({lut:N*S*mux(N)+N, ff:2*N+N*S*lg(N)+(P?N*S*(cl(N/4)+lg(N)-2):0)}),
   B:(N,S,P)=>({lut:N*mux(N)+N+N*lg(N)*cl((S-1)/16)+3*N, ff:2*N+N*lg(N)+S+(P?N*(cl(N/4)+lg(N)-2)+S:0)})
 };
-const cyc={A:(S,P)=>13+LEV(S), B:(S,P)=>Math.max(13+LEV(S),S+P+4)};
 const SER=[{k:'A',name:'A: mux per synapse',c:'var(--A)',d:''},{k:'B',name:'B: mux per core',c:'var(--B)',d:''}];
 const Ns=[16,32,64,128,256], Ss=[2,4,8,16];
 const fmt=v=>v>=1e4?(v/1e3).toFixed(v>=1e5?0:1)+'k':Math.round(v).toLocaleString();
 // measured
 const mSize={A:{lut:2337,ff:1344},B:{lut:579,ff:232}};
-const mCycS={1:{B:[[2,17],[8,18],[13,18],[14,19],[16,21]],A:[[8,18]]},0:{B:[[8,18]],A:[[8,18]]}};
-const mCycN=[32,64,128];
 
 function seg(id,vals,key){
   $(id).innerHTML=vals.map(v=>`<button data-v="${v}" aria-pressed="${st[key]===v}" class="${st[key]===v?'on':''}">${v}</button>`).join('');
@@ -203,18 +181,6 @@ function f1(){
       refs:[{y:q==='lut'?117120:234240,t:`KR260 max: ${q==='lut'?'117,120 LUTs':'234,240 FFs'}`}],series,dots});
   });
 }
-function f2(){
-  const {S,P}=st;
-  const sa=[{c:'var(--A)',short:'A',pts:Ns.map(N=>[N,cyc.A(S,P)])},{c:'var(--B)',short:'B',pts:Ns.map(N=>[N,cyc.B(S,P)])}];
-  const meas=S===8?mCycN.flatMap(N=>[{x:N,y:18,c:'var(--A)',n:'A (xsim)'},{x:N,y:18,c:'var(--B)',n:'B (xsim)'}]):[];
-  chart($('f2a'),{x:[16,256],xLog:1,y:[0,30],xt:Ns,yt:[0,10,20,30],xl:'neurons N (log scale)',xn:'N',tf:v=>v+' cycles',
-    aria:`Cycles per step vs neurons at S = ${S}`,series:sa,dots:meas});
-  const S2=[...Array(15).keys()].map(i=>i+2);
-  const sb=[{c:'var(--A)',short:'A',pts:S2.map(s=>[s,cyc.A(s,P)])},{c:'var(--B)',short:'B',pts:S2.map(s=>[s,cyc.B(s,P)])}];
-  const md=Object.entries(mCycS[P]).flatMap(([k,a])=>a.map(([x,y])=>({x,y,c:`var(--${k})`,n:k+' (xsim, N = 32)'})));
-  chart($('f2b'),{x:[2,16],y:[0,30],xt:[2,4,6,8,10,12,14,16],yt:[0,10,20,30],xl:'synapses per neuron, S',xn:'S',tf:v=>v+' cycles',
-    aria:'Cycles per step vs synapses',series:sb,dots:md});
-}
 function f3(){
   const R=[ // measured P&R at 500 MHz target, S=8
     {d:'A',N:32,P:0,wns:.029},{d:'A',N:32,P:1,wns:.048},{d:'A',N:64,P:1,wns:-.144},
@@ -227,13 +193,13 @@ function f3(){
 }
 function render(){
   document.querySelectorAll('.vS').forEach(e=>e.textContent=st.S);
-  f1();f2();f3();
+  f1();f3();
 }
 seg('sS',Ss,'S');
-legend('lg1','<span><i style="border-color:var(--red);border-top-style:dashed;border-top-width:2px"></i>KR260 max</span>');legend('lg2');
+legend('lg1','<span><i style="border-color:var(--red);border-top-style:dashed;border-top-width:2px"></i>KR260 max</span>');
 $('pP').onchange=e=>{st.P=e.target.checked?1:0;render()};
 render();
-const ro=new ResizeObserver(()=>{f1();f2()});ro.observe($('f1a'));
+const ro=new ResizeObserver(()=>{f1()});ro.observe($('f1a'));
 }
 </script>
 </body>
