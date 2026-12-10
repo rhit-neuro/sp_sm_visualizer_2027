@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Design B Explained</title>
-<meta name="claude:search" content="An animated explainer of a spike-delivery circuit for a neuron core: one multiplexer per core walks across its synapse slots one clock cycle at a time, driven by a rotating ring of source IDs and a one-hot token. Step through cycles, change the synapse count, and see on a pipeline chart why the walk costs no extra cycles. Includes a side-by-side with the one-mux-per-slot design and measured FPGA resource numbers.">
+<meta name="claude:search" content="An animated explainer, with measured 500 MHz timing results, of a spike-delivery circuit for a neuron core: one multiplexer per core walks across its synapse slots one clock cycle at a time, driven by a rotating ring of source IDs and a one-hot token. Step through cycles, change the synapse count, and see on a pipeline chart why the walk costs no extra cycles. Includes a side-by-side with the one-mux-per-slot design and measured FPGA resource numbers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap">
 <style>
@@ -71,7 +71,7 @@ figcaption{font-size:14px;color:var(--mute);margin-top:6px}
 <body>
 <section class="band"><div class="wrap">
 <h1>Design B: one mux per core, walked across the synapses</h1>
-<p class="lede">Each neuron core has <b>one</b> 32:1 multiplexer. It looks up one synapse’s spike per clock cycle, in turn. That takes S cycles instead of one, but nothing else in the step is waiting for those spikes, so the step stays at <b>18 cycles</b>. It costs about <b>4× fewer LUTs</b> than giving every synapse its own mux. Measured in Vivado at N = 32, S = 8.</p>
+<p class="lede">Each neuron core has <b>one</b> 32:1 multiplexer. It looks up one synapse’s spike per clock cycle, in turn. That takes S cycles instead of one, but nothing else in the step is waiting for those spikes, so the step stays at <b>18 cycles</b>. Spike delivery costs about <b>4× fewer LUTs</b> than giving every synapse its own mux. With a pipeline register in the mux, B closes timing at <b>500 MHz</b> at N = 32 and N = 64. All numbers are from Vivado.</p>
 
 <div class="plate"><svg id="sch" viewBox="0 0 960 440" role="img" aria-label="Schematic of one neuron core in design B: the spike vector feeds one 32 to 1 mux, whose select comes from a rotating ring of source IDs; the mux output goes to whichever synapse slot holds the one-hot token this cycle."></svg></div>
 
@@ -80,6 +80,7 @@ figcaption{font-size:14px;color:var(--mute);margin-top:6px}
   <button id="step">Next cycle</button>
   <button id="reset">Restart step</button>
   <label for="sS">Synapses per neuron, S <input id="sS" type="range" min="2" max="16" value="8"> <b id="sV">8</b></label>
+  <label for="pP"><input id="pP" type="checkbox" checked style="width:20px;height:20px;accent-color:var(--blue)"> Pipelined mux (PIPE = 1, needed for 500 MHz)</label>
   <span class="cyc" id="cyc">c0</span>
 </div>
 <div class="say" id="say"></div>
@@ -90,7 +91,7 @@ figcaption{font-size:14px;color:var(--mute);margin-top:6px}
 <p>The incoming spike (AP) only goes into h′ = a·h + AP·k. The g′ update this step reads the <i>old</i> h, so this step’s spikes don’t reach the current until the next step. The ionic-current branch (7 + 8 cycles) and the I_total → V chain make the step 18 cycles long no matter what. The token walk only has to finish before the compare. The striped region is the slack it uses up.</p>
 <div class="gantt" id="gantt"></div>
 <div class="key">
-  <span><i style="background:var(--blue)"></i>slot k: AP lookup + h′ (2 cycles)</span>
+  <span><i style="background:var(--blue)"></i>slot k: h′ (3 cycles), starting at c(1+k+PIPE)</span>
   <span><i style="background:#8a93a6"></i>synaptic chain (g′ → g_syn,c → I_syn)</span>
   <span><i style="background:#c2641f"></i>ionic module and update</span>
   <span><i style="background:var(--ink)"></i>I_total, V, compare</span>
@@ -117,17 +118,28 @@ figcaption{font-size:14px;color:var(--mute);margin-top:6px}
 </div></section>
 
 <section class="band" style="background:var(--soft)"><div class="wrap">
-<h2>Measured cost at N = 32, S = 8 (Vivado 2026.1, xck26, out of context)</h2>
+<h2>Measured cost: B is smaller, and it still closes 500 MHz when A stops at N = 64</h2>
+<p class="small mute">Vivado 2026.1, xck26-sfvc784-2LV-c, out of context. Out-of-context results are optimistic compared with the full design.</p>
+<h3 style="font-size:18px;margin:16px 0 6px">Spike delivery only, N = 32, S = 8 (synthesis, comparable to Matt’s table)</h3>
 <div class="scroll"><table>
-<thead><tr><th>Design</th><th>Cycles / step</th><th>LUTs</th><th>FFs</th><th>Timing at 300 MHz</th></tr></thead>
+<thead><tr><th>Design</th><th>Cycles / step</th><th>LUTs</th><th>FFs</th></tr></thead>
 <tbody>
-<tr><td>A: one mux per slot</td><td>18</td><td>2,337</td><td>1,344</td><td>met, +0.55 ns</td></tr>
-<tr><td>B: one mux per core (Vivado defaults)</td><td>18</td><td><b>579</b></td><td><b>232</b></td><td>met, +0.81 ns</td></tr>
-<tr><td>B with every register kept as a flip-flop</td><td>18</td><td>480</td><td>1,600</td><td>–</td></tr>
-<tr><td>Matt’s FIFO + listeners (his table, not synthesized by us)</td><td>max(18, K + 5)</td><td>≈708</td><td>≈2,100</td><td>–</td></tr>
+<tr><td>A: one mux per slot</td><td>18</td><td>2,337</td><td>1,344</td></tr>
+<tr><td>B: one mux per core (Vivado defaults)</td><td>18</td><td><b>579</b></td><td><b>232</b></td></tr>
+<tr><td>B with every register kept as a flip-flop</td><td>18</td><td>480</td><td>1,600</td></tr>
+<tr><td>Matt’s FIFO + listeners (his table, not synthesized by us)</td><td>max(18, K + 5)</td><td>≈708</td><td>≈2,100</td></tr>
 </tbody></table></div>
-<p class="small mute" style="margin-top:10px">Spike delivery only: the spike vector, AP selection and src_id storage. With Vivado’s defaults, 160 of B’s LUTs are SRL shift registers holding the ring, and its 32 identical tokens merge into one. Cycle counts come from the xsim testbench, which ran 66 steps per run with K = 0…32 spikes and 0 errors. B stays at 18 cycles up to S = 15 and goes to 19 at S = 16.</p>
-<div class="note" style="margin-top:16px"><b>Not yet shown: 400–500 MHz.</b> The mux path measured 2.52 ns in B and 2.78 ns in A. That fits 300 MHz (3.33 ns) but not 400 MHz (2.5 ns) or 500 MHz (2.0 ns) unregistered. B’s fix is cheap: put a register halfway through the mux, which adds one cycle to each slot’s lookup. The walk’s slack absorbs that cycle up to S = 14. The h′ multiply was optimized away in these timing runs, so it still has to be timed.</div>
+<h3 style="font-size:18px;margin:22px 0 6px">Whole block at 500 MHz, S = 8, PIPE = 1 (place and route, includes the N·S h′ DSPs)</h3>
+<div class="scroll"><table>
+<thead><tr><th>Design</th><th>N</th><th>Slack at 2.0 ns</th><th>LUTs</th><th>FFs</th><th>DSPs</th></tr></thead>
+<tbody>
+<tr><td>A: one mux per slot</td><td>32</td><td>+0.048 ns met</td><td>4,912</td><td>5,540</td><td>256</td></tr>
+<tr><td>B: one mux per core</td><td>32</td><td><b>+0.091 ns met</b></td><td><b>2,916</b></td><td><b>1,671</b></td><td>256</td></tr>
+<tr><td>A: one mux per slot</td><td>64</td><td style="color:var(--red)">−0.144 ns fails</td><td>15,442</td><td>16,339</td><td>512</td></tr>
+<tr><td>B: one mux per core</td><td>64</td><td><b>+0.010 ns met</b></td><td><b>7,066</b></td><td><b>4,452</b></td><td>512</td></tr>
+</tbody></table></div>
+<p class="small mute" style="margin-top:10px">Cycle counts come from xsim: N = 32, 64 and 128, K = 0…N spikes, and every AP and h value checked, with 0 errors. h′ is one fully registered DSP48E2 (3 cycles). A DSP without its pipeline registers tops out at 323 MHz on this part. With PIPE = 1, B stays at 18 cycles up to S = 13 (measured), and S = 14 costs 19 and S = 16 costs 21. At 400 MHz with PIPE = 1, both designs meet with room to spare: A +0.110 ns, B +0.274 ns.</p>
+<div class="note" style="margin-top:16px"><b>Still open.</b> N = 128 wasn’t placed and routed: it needs more than the VM’s 12 GB of RAM, and it would use 82 % of the DSPs. B’s margin at N = 64 is only 10 ps. Its worst path is the control fanout into the DSP clock enables, not the mux, and replicating those nets is the next fix. Matt’s design hasn’t been timed at 400–500 MHz.</div>
 </div></section>
 
 <script>
@@ -135,18 +147,18 @@ figcaption{font-size:14px;color:var(--mute);margin-top:6px}
 const N=32, rnd=(()=>{let s=20271;return()=>(s=s*16807%2147483647)/2147483647})();
 const sPrev=Array.from({length:N},()=>rnd()<.3?1:0);
 const pool=[...Array(N).keys()].sort(()=>rnd()-.5);
-let S=8, cyc=0, playing=true, timer=null;
+let S=8, P=1, cyc=0, playing=true, timer=null;
 const $=id=>document.getElementById(id);
 const src=()=>pool.slice(0,S);
 const lev=s=>Math.ceil(Math.log2(9+s));
-function sched(s){ // matches rtl/step_top.v
-  const L=lev(s), sumGo=8, vRdy=sumGo+L+4, hLast=s+1, cmp=Math.max(vRdy,hLast+1);
-  return {L,sumGo,vRdy,hLast,cmp,len:cmp+1};
+function sched(s){ // matches rtl/step_top.v (2026-12-09): h' takes HLAT=3, slot k starts at 1+k+P
+  const L=lev(s), sumGo=8, vRdy=sumGo+L+4, hLast=s-1+P+3, cmp=Math.max(vRdy,hLast+1);
+  return {L,sumGo,vRdy,hLast,cmp,len:cmp+1,aLen:Math.max(vRdy,P+4)+1};
 }
 const ns='http://www.w3.org/2000/svg';
 function txt(x,y,t,o={}){return `<text x="${x}" y="${y}" font-size="${o.fs||13}" text-anchor="${o.a||'middle'}" fill="${o.c||'var(--ink)'}" font-weight="${o.w||400}">${t}</text>`}
 function draw(){
-  const sc=sched(S), ids=src(), k=cyc-1, walking=cyc>=1&&cyc<=S;
+  const sc=sched(S), ids=src(), k=cyc-1, walking=cyc>=1&&cyc<=S, cj=cyc-1-P, capt=cj>=0&&cj<S;
   const rot=walking?k:(cyc>S?0:0);
   const cw=27, x0=(960-N*cw)/2+1;
   let g='';
@@ -164,6 +176,7 @@ function draw(){
   g+=txt(mx,my+32,'32:1 mux',{fs:15,w:600});
   g+=txt(mx,my+52,'one per core',{fs:13,c:'var(--mute)'});
   g+=txt(mx+80,my+20,'N inputs',{a:'start',fs:13,c:'var(--mute)'});
+  if(P){g+=`<rect x="${mx-30}" y="${my+74}" width="60" height="18" rx="2" fill="var(--soft)" stroke="var(--ink)"/>`;g+=txt(mx,my+87,'pipe reg',{fs:12})}
   g+=`<path d="M${x0} 84 H${x0+N*cw-3}" stroke="#c4c8d0" stroke-width="6" stroke-linecap="round"/><path d="M${mx} 84 V${my}" stroke="#c4c8d0" stroke-width="6"/>`;
   if(sel>=0){const bx=x0+sel*cw+(cw-3)/2;g+=`<path d="M${bx} 80 V84 H${mx} V${my}" fill="none" stroke="var(--blue)" stroke-width="2.5"/>`}
   // ring
@@ -179,15 +192,15 @@ function draw(){
   g+=`<path d="M${rx0+(rw-3)/2} ${ry+28} V${ry+44} H${rx0+(S-.5)*rw-1.5} V${ry+31}" fill="none" stroke="#9aa1ad" stroke-width="1.5" marker-end="url(#ahg)"/>`;
   g+=txt(rx0+S*rw/2,ry+58,'ring[0] goes to the select, then to the back of the ring',{fs:12,c:'var(--mute)'});
   // AP out
-  const apY=my+70, busY=280, ap=sel>=0?sPrev[sel]:null;
-  g+=`<path d="M${mx} ${apY} V${busY}" stroke="${sel>=0?'var(--blue)':'#c4c8d0'}" stroke-width="3"/>`;
-  g+=txt(mx+12,apY+30,sel>=0?`AP = S_prev[${sel}] = ${ap}`:'AP',{a:'start',fs:14,w:600,c:sel>=0?'var(--blue)':'var(--mute)'});
+  const apY=my+(P?92:70), busY=280, cid=capt?ids[cj]:-1, ap=cid>=0?sPrev[cid]:null;
+  g+=`<path d="M${mx} ${apY} V${busY}" stroke="${capt?'var(--blue)':'#c4c8d0'}" stroke-width="3"/>`;
+  g+=txt(mx+12,apY+24,capt?`AP = S_prev[${cid}] = ${ap}`:'AP',{a:'start',fs:14,w:600,c:capt?'var(--blue)':'var(--mute)'});
   // slots
   const sw=Math.min(110,(960-60)/S), sx0=(960-S*sw)/2, sy=318;
   g+=`<path d="M${sx0+(sw-6)/2} ${busY} H${sx0+(S-1)*sw+(sw-6)/2}" stroke="#c4c8d0" stroke-width="3"/>`;
   g+=txt(sx0,busY-10,'one-hot token picks the slot that captures AP',{a:'start',fs:14,w:600});
   for(let j=0;j<S;j++){
-    const x=sx0+j*sw, cx=x+(sw-6)/2, act=walking&&j===k, done=cyc>j+1||(cyc>S);
+    const x=sx0+j*sw, cx=x+(sw-6)/2, act=capt&&j===cj, done=cyc>j+1+P;
     g+=`<path d="M${cx} ${busY} V${sy}" stroke="${act?'var(--blue)':'#c4c8d0'}" stroke-width="${act?3:1.5}"/>`;
     g+=`<circle cx="${cx}" cy="${busY+16}" r="6" fill="${act?'var(--blue)':'#fff'}" stroke="${act?'var(--blue)':'#c4c8d0'}"/>`;
     const got=done||act?sPrev[ids[j]]:null;
@@ -195,14 +208,14 @@ function draw(){
     if(sw>=48){g+=txt(cx,sy+18,`slot ${j}`,{fs:13,w:600});g+=txt(cx,sy+36,`from ${ids[j]}`,{fs:12,c:'var(--mute)'});g+=txt(cx,sy+55,got===null?'h′ waits':`AP ${got}`,{fs:12,c:got===1?'var(--red)':'var(--mute)',w:got===1?700:400})}
     else{g+=txt(cx,sy+22,j,{fs:12,w:600});g+=txt(cx,sy+44,got===null?'·':got,{fs:13,c:got===1?'var(--red)':'var(--mute)',w:700})}
   }
-  g+=txt(480,sy+90,'each slot is an h′ unit: h′ = a·h + AP·k_h (2 cycles)',{fs:13,c:'var(--mute)'});
+  g+=txt(480,sy+90,'each slot is an h′ unit: h′ = a·h + AP·k_h, one fully registered DSP (3 cycles)',{fs:13,c:'var(--mute)'});
   $('sch').innerHTML=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0b4f8a"/></marker><marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9aa1ad"/></marker></defs>`+g;
   $('cyc').textContent='c'+cyc;
   let say;
   if(cyc===0) say='<b>c0, swap.</b> S_prev takes last step’s spikes from S_next, and the token is set to slot 0. Nothing is looked up yet.';
-  else if(walking) say=`<b>c${cyc}, slot ${k}.</b> ring[0] holds ${ids[k]}, so the mux reads S_prev[${ids[k]}] = <b>${sPrev[ids[k]]}</b>${sPrev[ids[k]]?' (neuron '+ids[k]+' spiked)':''}. Only slot ${k} holds the token, so only it captures this AP. Next cycle the ring rotates and the token moves to slot ${k+1<S?k+1:'(done)'}.`;
-  else if(cyc<sc.cmp) say=`<b>c${cyc}.</b> Every slot has its AP, and the last h′ finished at c${sc.hLast}. The core is waiting on the ionic branch and the I_total → V chain, not on the walk. The ring is back in its original order.`;
-  else say=`<b>c${cyc}, compare.</b> V is checked against threshold and spikes go into S_next. Step length: <b>${sc.len} cycles</b>${sc.hLast+1>sc.vRdy?', one longer than design A because the walk ran past the slack':', the same as design A'}.`;
+  else if(walking||capt) say=(walking?`<b>c${cyc}.</b> ring[0] holds ${ids[k]}, so the mux reads S_prev[${ids[k]}] = <b>${sPrev[ids[k]]}</b>${sPrev[ids[k]]?' (neuron '+ids[k]+' spiked)':''}. `:`<b>c${cyc}.</b> The walk is done. `)+(capt?`Slot ${cj} holds the token and captures ${P?'last cycle’s lookup from the pipeline register':'this AP'} (S_prev[${ids[cj]}] = ${sPrev[ids[cj]]}).`:'The pipeline register fills this cycle, so no slot captures yet.')+' Next cycle the ring rotates and the token moves on.';
+  else if(cyc<sc.cmp) say=`<b>c${cyc}.</b> Every slot has its AP, and the last h′ finishes at c${sc.hLast}. The core is waiting on the ionic branch and the I_total → V chain, not on the walk. The ring is back in its original order.`;
+  else say=`<b>c${cyc}, compare.</b> V is checked against threshold and spikes go into S_next. Step length: <b>${sc.len} cycles</b>${sc.len>sc.aLen?`, ${sc.len-sc.aLen} longer than design A because the walk ran past the slack`:', the same as design A'}.`;
   $('say').innerHTML=say;
   gantt();
 }
@@ -211,7 +224,7 @@ function gantt(){
   const row=(n,bars,cls='')=>`<div class="gr ${cls}"><div class="n">${n}</div><div class="track">${bars}</div></div>`;
   const bar=(a,len,col)=>`<div class="bar" style="left:${pc(a)};width:calc(${w(len)} - 2px);background:${col}"></div>`;
   let h=row('swap',bar(0,1,'var(--ink)'));
-  for(let j=0;j<S;j++)h+=row(`slot ${j}`,bar(1+j,2,'var(--blue)'),'slot');
+  for(let j=0;j<S;j++)h+=row(`slot ${j}`,bar(1+j+P,3,'var(--blue)'),'slot');
   h+=row('g′ (old h)',bar(1,2,'#8a93a6'))+row('g_syn,c',bar(3,3,'#8a93a6'))+row('I_syn',bar(6,1,'#8a93a6'));
   h+=row('ionic module',bar(1,7,'#c2641f'))+row('ionic update',bar(1,8,'#c2641f'));
   h+=row(`I_total (${sc.L} levels)`,bar(sc.sumGo,sc.L,'var(--ink)'))+row('V update',bar(sc.sumGo+sc.L,4,'var(--ink)'))+row('compare',bar(sc.cmp,1,'var(--red)'));
@@ -225,8 +238,8 @@ function gantt(){
     t.insertAdjacentHTML('beforeend',`<div class="head" style="left:calc(${pc(cyc+.5)} - 1px);bottom:0"></div>`);
   });
   $('gnote').textContent=slackLen>0
-    ?`S = ${S}: the last slot finishes at c${sc.hLast}, and compare is at c${sc.cmp}. That leaves ${slackLen} cycle${slackLen>1?'s':''} of slack, so B is ${sc.len} cycles, the same as A.`
-    :`S = ${S}: the walk ends at c${sc.hLast}, past where V is ready (c${sc.vRdy}), so compare slips to c${sc.cmp}. B is ${sc.len} cycles, one more than A.`;
+    ?`S = ${S}: the last slot finishes at c${sc.hLast}, and compare is at c${sc.cmp}. That leaves ${slackLen} cycle${slackLen>1?'s':''} of slack, so B is ${sc.len} cycles, the same as A. With PIPE = ${P}, B stays free up to S = ${P?13:14}.`
+    :`S = ${S}: the walk ends at c${sc.hLast}, past where V is ready (c${sc.vRdy}), so compare slips to c${sc.cmp}. B is ${sc.len} cycles, ${sc.len-sc.aLen} more than A.`;
 }
 function minis(){
   // A: S muxes
@@ -248,6 +261,7 @@ function start(){clearInterval(timer);if(playing)timer=setInterval(tick,matchMed
 $('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';$('play').classList.toggle('on',playing);start()};
 $('step').onclick=()=>{playing=false;$('play').textContent='Play';$('play').classList.remove('on');start();tick()};
 $('reset').onclick=()=>{cyc=0;draw()};
+$('pP').onchange=e=>{P=e.target.checked?1:0;cyc=Math.min(cyc,sched(S).len-1);draw()};
 $('sS').oninput=e=>{S=+e.target.value;$('sV').textContent=S;cyc=Math.min(cyc,sched(S).len-1);draw()};
 minis();draw();start();
 const gro=new ResizeObserver(()=>gantt());gro.observe($('gantt'));
