@@ -83,7 +83,7 @@ code{font-size:13px;overflow-wrap:anywhere}
 <section class="band"><div class="wrap">
 <h2>1. Size: A grows with N²·S, while B’s mux grows with N² and has no S factor</h2>
 <p id="x1" style="font-size:16px"></p>
-<p class="small mute">Spike delivery only: the spike vector, AP selection and src_id storage. The log scale shows ratios, and the dashed line is the whole K26.</p>
+<p class="small mute">Spike delivery only: the spike vector, AP selection and src_id storage. The log scale shows ratios, and the red dashed line is where the KR260 runs out.</p>
 <div class="legend" id="lg1"></div>
 <div class="pan">
   <div><p class="ph">LUTs vs neurons N, at S = <span class="vS"></span></p><div class="fig" id="f1a"></div></div>
@@ -166,7 +166,7 @@ function chart(el,o){
   o.xt.forEach((v,i)=>{if(small&&o.xt.length>6&&i%2)return;s+=`<text x="${X(v)}" y="${H-m.b+18}" text-anchor="middle">${v}</text>`});
   s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${m.t+ih}" y2="${m.t+ih}" stroke="#10131a"/>`;
   s+=`<text x="${m.l+iw/2}" y="${H-4}" text-anchor="middle">${o.xl}</text>`;
-  (o.refs||[]).forEach(r=>{if(r.y<o.y[0]||r.y>o.y[1])return;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(r.y)}" y2="${Y(r.y)}" stroke="#8a93a6" stroke-dasharray="4 4"/><text x="${m.l+6}" y="${Y(r.y)-6}" class="lbl">${r.t}</text>`});
+  (o.refs||[]).forEach(r=>{if(r.y<o.y[0]||r.y>o.y[1])return;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(r.y)}" y2="${Y(r.y)}" stroke="var(--red)" stroke-width="2" stroke-dasharray="6 4"/><text x="${m.l+6}" y="${Y(r.y)-7}" class="lbl" style="fill:var(--red)">${r.t}</text>`});
   o.series.forEach(se=>{
     const pts=se.pts.filter(p=>p[1]>=o.y[0]&&p[1]<=o.y[1]*1.0001);
     s+=`<polyline fill="none" stroke="${se.c}" stroke-width="2.5" stroke-linejoin="round" ${se.d?`stroke-dasharray="${se.d}"`:''} points="${pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/>`;
@@ -200,7 +200,7 @@ function f1(){
     const dots=(S===8&&(!P||q==='lut'))?['A','B'].map(k=>({x:32,y:mSize[k][q],c:SER.find(s=>s.k===k).c,n:k})):[];
     chart(el,{x:[16,256],xLog:1,y:yl,yLog:1,xt:Ns,yt:[100,1e3,1e4,1e5],yf:v=>v>=1e3?v/1e3+'k':v,xl:'neurons N (log scale)',xn:'N',
       aria:`${q==='lut'?'LUTs':'Flip-flops'} vs neurons for designs A and B at S = ${S}`,
-      refs:[{y:q==='lut'?117120:234240,t:`whole K26: ${q==='lut'?'117k LUT':'234k FF'}`}],series,dots});
+      refs:[{y:q==='lut'?117120:234240,t:`KR260 max: ${q==='lut'?'117,120 LUTs':'234,240 FFs'}`}],series,dots});
   });
 }
 function f2(){
@@ -230,7 +230,7 @@ function render(){
   f1();f2();f3();
 }
 seg('sS',Ss,'S');
-legend('lg1','<span><i style="border-color:#8a93a6;border-top-style:dashed;border-top-width:1px"></i>K26 capacity</span>');legend('lg2');
+legend('lg1','<span><i style="border-color:var(--red);border-top-style:dashed;border-top-width:2px"></i>KR260 max</span>');legend('lg2');
 $('pP').onchange=e=>{st.P=e.target.checked?1:0;render()};
 render();
 const ro=new ResizeObserver(()=>{f1();f2()});ro.observe($('f1a'));
