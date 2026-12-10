@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Spike Delivery Scaling</title>
-<meta name="claude:search" content="Interactive charts comparing three spike-delivery designs for a neuron-core FPGA: one mux per synapse, one mux per core, and a FIFO with listeners. Shows LUT and flip-flop use as neuron and synapse counts grow, cycles per step against spikes and synapses, and the clock speed each measured configuration reaches. Measured Vivado points sit on top of model lines, with controls for neurons, synapses and pipelining.">
+<meta name="claude:search" content="Interactive charts comparing two spike-delivery designs for a neuron-core FPGA: one mux per synapse and one mux per core. Shows LUT and flip-flop use as neuron and synapse counts grow, cycles per step against neurons and synapses, and the clock speed each measured configuration reaches. Measured Vivado points sit on top of model lines, with controls for neurons, synapses and pipelining.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap">
 <style>
 /* VOICE work: engineering comparison for the team and clients, newspaper-graphics restraint
    IDEA a figure plate from a hardware paper: three numbered figures, model lines with measured dots
-   PICTURE size vs neurons (LUT, FF), cycles vs spikes and vs synapses, clock speed per measured build
-   COLOUR white, ink #10131a; series A #265d97, B #3d8a5a, Matt #c2641f (validated); reference lines grey
+   PICTURE size vs neurons (LUT, FF), cycles vs neurons and vs synapses, clock speed per measured build
+   COLOUR white, ink #10131a; series A #265d97, B #3d8a5a (validated); reference lines grey
    TYPE Literata 600 + Literata
    LAYOUT controls bar on top, each figure full width with two panels side by side, stacking under 760px */
-:root{color-scheme:light;--bg:#fff;--ink:#10131a;--mute:#5a6170;--rule:#e1e4ea;--soft:#f4f5f8;--A:#265d97;--B:#3d8a5a;--M:#c2641f;--red:#c1121f}
+:root{color-scheme:light;--bg:#fff;--ink:#10131a;--mute:#5a6170;--rule:#e1e4ea;--soft:#f4f5f8;--A:#265d97;--B:#3d8a5a;--red:#c1121f}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
@@ -66,26 +66,24 @@ code{font-size:13px;overflow-wrap:anywhere}
 </head>
 <body>
 <section class="band" style="padding-bottom:12px"><div class="wrap">
-<h1>One mux per core holds 18 cycles at every size, and uses the least logic up to about 128 neurons</h1>
-<p class="lede">These charts compare three ways to deliver spikes:</p>
+<h1>One mux per core holds 18 cycles at every size and needs a fraction of the logic</h1>
+<p class="lede">These charts compare two ways to deliver spikes:</p>
 <ul class="lede" style="margin:0 0 10px;padding-left:22px;max-width:72ch">
 <li><b style="color:var(--A)">A</b>, one mux per synapse;</li>
-<li><b style="color:var(--B)">B</b>, one mux per core;</li>
-<li><b style="color:var(--M)">Matt’s</b> FIFO with listeners.</li>
+<li><b style="color:var(--B)">B</b>, one mux per core.</li>
 </ul>
-<p class="lede">A’s size grows with N²·S, and at N = 64 it misses 500 MHz. Matt’s cycles grow with the number of neurons that spike in a step. His logic grows only with N·S, so past roughly N = 128 his design is smaller than B, but it is slower. Lines are models, and dots are measured in Vivado or xsim.</p>
+<p class="lede">A’s size grows with N²·S, and at N = 64 it misses 500 MHz. B’s mux has no S factor, and it meets 500 MHz at N = 32 and 64. Lines are models, and dots are measured in Vivado or xsim.</p>
 </div></section>
 
 <div class="bar"><div class="wrap">
   <span><span class="lab">Synapses S</span><span class="seg" id="sS"></span></span>
-  <span><span class="lab">Neurons N</span><span class="seg" id="sN"></span></span>
   <label class="ck" for="pP"><input type="checkbox" id="pP" checked> Pipelined mux (PIPE = 1, for 500 MHz)</label>
 </div></div>
 
 <section class="band"><div class="wrap">
-<h2>1. Size: A grows with N²·S, B’s mux grows with N², and Matt’s listeners grow with N·S</h2>
+<h2>1. Size: A grows with N²·S, while B’s mux grows with N² and has no S factor</h2>
 <p id="x1" style="font-size:16px"></p>
-<p class="small mute">Spike delivery only: the spike vector, AP selection and src_id storage, which is the same scope as Matt’s table. The log scale shows ratios, and the dashed line is the whole K26.</p>
+<p class="small mute">Spike delivery only: the spike vector, AP selection and src_id storage. The log scale shows ratios, and the dashed line is the whole K26.</p>
 <div class="legend" id="lg1"></div>
 <div class="pan">
   <div><p class="ph">LUTs vs neurons N, at S = <span class="vS"></span></p><div class="fig" id="f1a"></div></div>
@@ -94,12 +92,12 @@ code{font-size:13px;overflow-wrap:anywhere}
 </div></section>
 
 <section class="band" style="background:var(--soft)"><div class="wrap">
-<h2>2. Cycles per step: A and B don’t depend on spikes or N; Matt’s cycles track the number of neurons that spike</h2>
-<p class="small mute">K is how many neurons spiked in the previous step, so 0 ≤ K ≤ N. Matt’s line is our model of his FIFO, which drains one spike ID per cycle; it hasn’t been simulated. B’s cycles go up only when S passes its slack.</p>
+<h2>2. Cycles per step: neither design depends on N or on how many neurons spike; B goes up only past S = 13</h2>
+<p class="small mute">xsim ran every spike count from K = 0 to N at each measured point, and the cycle count never changed with K. B’s cycles go up only when S passes its slack.</p>
 <div class="legend" id="lg2"></div>
 <div class="pan">
-  <div><p class="ph">Cycles vs spikes K, at N = <span class="vN"></span>, S = <span class="vS"></span></p><div class="fig" id="f2a"></div></div>
-  <div><p class="ph">Cycles vs synapses S, at N = <span class="vN"></span>, Matt at K = N/4 and K = N</p><div class="fig" id="f2b"></div></div>
+  <div><p class="ph">Cycles vs neurons N, at S = <span class="vS"></span></p><div class="fig" id="f2a"></div></div>
+  <div><p class="ph">Cycles vs synapses S</p><div class="fig" id="f2b"></div></div>
 </div>
 </div></section>
 
@@ -107,17 +105,15 @@ code{font-size:13px;overflow-wrap:anywhere}
 <h2>3. Clock speed: B reaches 500 MHz at N = 32 and 64, while A misses it at 64</h2>
 <p class="small mute">These are measured place-and-route runs at S = 8, including the N·S h′ DSPs. Each run targeted 500 MHz. The estimated top speed is 1 / (2.0 ns − slack), and the step time is 18 cycles at that speed. Out-of-context results are optimistic.</p>
 <div class="rows" id="f3"></div>
-<p class="small mute" style="margin-top:12px">Not measured yet: N = 128 (needs more than the VM’s 12 GB of RAM), and Matt’s design at any clock.</p>
+<p class="small mute" style="margin-top:12px">Not measured: N = 128, which needs more than the VM’s 12 GB of RAM.</p>
 <details><summary>Models and data sources</summary>
 <p><b>Mux LUTs:</b> mux(N) = ⌈N/4⌉ + ⌈N/32⌉ for N ≥ 32, which gives 9 LUTs for 32:1, as measured.</p>
 <p><b>A:</b> LUT = N·S·mux(N) + N. FF = 2N + N·S·log₂N. PIPE = 1 adds N·S·(⌈N/4⌉ + log₂N − 2) FFs.</p>
 <p><b>B (Vivado defaults):</b> LUT = N·mux(N) + N + N·log₂N·⌈(S−1)/16⌉ (SRL ring) + 3N (control, fitted at N = 32, S = 8). FF = 2N + N·log₂N + S. PIPE = 1 adds N·(⌈N/4⌉ + log₂N − 2) + S FFs.</p>
-<p><b>Matt (fit to his N = 32, S = 8 table):</b> LUT = 3N + 36 + N(2S + 2). FF = N + 20 + N·S·(log₂N + 3).</p>
 <p><b>Cycles:</b> LEV = ⌈log₂(9 + S)⌉.</p>
 <ul style="margin:0 0 10px;padding-left:22px">
 <li>A = 13 + LEV.</li>
 <li>B = max(13 + LEV, S + PIPE + 4).</li>
-<li>Matt = max(13 + LEV, K + 5).</li>
 </ul>
 <p>These follow <code>rtl/step_top.v</code>, which uses NeuronCore stage latencies of 2/3/1/7/8/4 and a 3-cycle h′.</p>
 <p><b>Measured dots:</b></p>
@@ -125,7 +121,6 @@ code{font-size:13px;overflow-wrap:anywhere}
 <li>Size: synthesis at N = 32, S = 8, PIPE = 0, in <code>results/results.md</code>.</li>
 <li>Cycles: xsim, in <code>results/timing_400_500.md</code>.</li>
 <li>Clock: place and route, in the same file.</li>
-<li>Matt’s dots are from his own table.</li>
 </ul></details>
 </div></section>
 
@@ -139,15 +134,14 @@ const LEV=S=>cl(lg(9+S));
 const ticks=m=>{const st=m>80?40:m>40?20:10;return [...Array(Math.floor(m/st)+1).keys()].map(i=>i*st)};
 const size={
   A:(N,S,P)=>({lut:N*S*mux(N)+N, ff:2*N+N*S*lg(N)+(P?N*S*(cl(N/4)+lg(N)-2):0)}),
-  B:(N,S,P)=>({lut:N*mux(N)+N+N*lg(N)*cl((S-1)/16)+3*N, ff:2*N+N*lg(N)+S+(P?N*(cl(N/4)+lg(N)-2)+S:0)}),
-  M:(N,S)=>({lut:3*N+36+N*(2*S+2), ff:N+20+N*S*(lg(N)+3)})
+  B:(N,S,P)=>({lut:N*mux(N)+N+N*lg(N)*cl((S-1)/16)+3*N, ff:2*N+N*lg(N)+S+(P?N*(cl(N/4)+lg(N)-2)+S:0)})
 };
-const cyc={A:(S,P)=>13+LEV(S), B:(S,P)=>Math.max(13+LEV(S),S+P+4), M:(S,K)=>Math.max(13+LEV(S),K+5)};
-const SER=[{k:'A',name:'A: mux per synapse',c:'var(--A)',d:''},{k:'B',name:'B: mux per core',c:'var(--B)',d:''},{k:'M',name:'Matt: FIFO + listeners',c:'var(--M)',d:'7 5'}];
+const cyc={A:(S,P)=>13+LEV(S), B:(S,P)=>Math.max(13+LEV(S),S+P+4)};
+const SER=[{k:'A',name:'A: mux per synapse',c:'var(--A)',d:''},{k:'B',name:'B: mux per core',c:'var(--B)',d:''}];
 const Ns=[16,32,64,128,256], Ss=[2,4,8,16];
 const fmt=v=>v>=1e4?(v/1e3).toFixed(v>=1e5?0:1)+'k':Math.round(v).toLocaleString();
 // measured
-const mSize={A:{lut:2337,ff:1344},B:{lut:579,ff:232},M:{lut:708,ff:2100}};
+const mSize={A:{lut:2337,ff:1344},B:{lut:579,ff:232}};
 const mCycS={1:{B:[[2,17],[8,18],[13,18],[14,19],[16,21]],A:[[8,18]]},0:{B:[[8,18]],A:[[8,18]]}};
 const mCycN=[32,64,128];
 
@@ -199,29 +193,27 @@ function chart(el,o){
 function f1(){
   const {S,P}=st, yl=[100,3e5];
   const tot=(k,N)=>{const z=size[k](N,S,P);return z.lut+z.ff};
-  let cross=null;for(let N=16;N<=1024;N*=2){if(tot('B',N)>tot('M',N)){cross=N;break}}
-  $('x1').innerHTML=`At S = ${S}${P?' with the pipelined mux':''}, B uses less LUT + FF in total than Matt ${cross?`up to N = ${cross/2}. From N = ${cross} on, Matt’s design is smaller`:'at every N up to 1,024'}. At N = 64, B uses ${fmt(tot('B',64))} and Matt ${fmt(tot('M',64))}. B’s flip-flop count stays far below Matt’s at every N. Its LUTs grow faster, because each core’s N:1 mux grows with N.`;
+  $('x1').innerHTML=`At S = ${S}${P?' with the pipelined mux':''}, B uses ${fmt(tot('B',64))} LUT + FF at N = 64, against ${fmt(tot('A',64))} for A (${(tot('A',64)/tot('B',64)).toFixed(1)}× less). At N = 128 the gap is ${(tot('A',128)/tot('B',128)).toFixed(1)}×.`;
   ['lut','ff'].forEach((q,i)=>{
     const el=$(i?'f1b':'f1a');
-    const series=SER.map(se=>({c:se.c,d:se.d,short:se.k==='M'?'Matt':se.k,pts:Ns.map(N=>[N,size[se.k](N,S,P)[q]])}));
-    const dots=(S===8&&!P||S===8&&q==='lut')?['A','B','M'].map(k=>({x:32,y:mSize[k][q],c:SER.find(s=>s.k===k).c,n:k==='M'?'Matt (his table)':k})):(S===8?[{x:32,y:mSize.M[q],c:'var(--M)',n:'Matt (his table)'}]:[]);
+    const series=SER.map(se=>({c:se.c,d:se.d,short:se.k,pts:Ns.map(N=>[N,size[se.k](N,S,P)[q]])}));
+    const dots=(S===8&&(!P||q==='lut'))?['A','B'].map(k=>({x:32,y:mSize[k][q],c:SER.find(s=>s.k===k).c,n:k})):[];
     chart(el,{x:[16,256],xLog:1,y:yl,yLog:1,xt:Ns,yt:[100,1e3,1e4,1e5],yf:v=>v>=1e3?v/1e3+'k':v,xl:'neurons N (log scale)',xn:'N',
-      aria:`${q==='lut'?'LUTs':'Flip-flops'} vs neurons for designs A, B and Matt at S = ${S}`,
+      aria:`${q==='lut'?'LUTs':'Flip-flops'} vs neurons for designs A and B at S = ${S}`,
       refs:[{y:q==='lut'?117120:234240,t:`whole K26: ${q==='lut'?'117k LUT':'234k FF'}`}],series,dots});
   });
 }
 function f2(){
-  const {S,N,P}=st, Ks=[...Array(N+1).keys()], ymax=Math.max(30,cl((N+6)/10)*10);
-  const sa=[{c:'var(--A)',short:'A',pts:Ks.map(K=>[K,cyc.A(S,P)])},{c:'var(--B)',short:'B',pts:Ks.map(K=>[K,cyc.B(S,P)])},{c:'var(--M)',d:'7 5',short:'Matt',pts:Ks.map(K=>[K,cyc.M(S,K)])}];
-  const meas=S===8&&mCycN.includes(N)?[0,N/4,N/2,3*N/4,N].flatMap(K=>[{x:K,y:18,c:'var(--B)',n:'B (xsim)'},{x:K,y:18,c:'var(--A)',n:'A (xsim)'}]):[];
-  const step=N<=32?8:N<=64?16:N<=128?32:64;
-  chart($('f2a'),{x:[0,N],y:[0,ymax],xt:[...Array(N/step+1).keys()].map(i=>i*step),yt:ticks(ymax),xl:'neurons that spiked last step, K',xn:'K',tf:v=>v+' cycles',
-    aria:`Cycles per step vs spikes K at N = ${N}, S = ${S}`,series:sa,dots:meas});
+  const {S,P}=st;
+  const sa=[{c:'var(--A)',short:'A',pts:Ns.map(N=>[N,cyc.A(S,P)])},{c:'var(--B)',short:'B',pts:Ns.map(N=>[N,cyc.B(S,P)])}];
+  const meas=S===8?mCycN.flatMap(N=>[{x:N,y:18,c:'var(--A)',n:'A (xsim)'},{x:N,y:18,c:'var(--B)',n:'B (xsim)'}]):[];
+  chart($('f2a'),{x:[16,256],xLog:1,y:[0,30],xt:Ns,yt:[0,10,20,30],xl:'neurons N (log scale)',xn:'N',tf:v=>v+' cycles',
+    aria:`Cycles per step vs neurons at S = ${S}`,series:sa,dots:meas});
   const S2=[...Array(15).keys()].map(i=>i+2);
-  const sb=[{c:'var(--A)',short:'A',pts:S2.map(s=>[s,cyc.A(s,P)])},{c:'var(--B)',short:'B',pts:S2.map(s=>[s,cyc.B(s,P)])},{c:'var(--M)',d:'7 5',short:`Matt, K=${N}`,pts:S2.map(s=>[s,cyc.M(s,N)])},{c:'var(--M)',d:'2 4',short:`Matt, K=${N/4}`,pts:S2.map(s=>[s,cyc.M(s,N/4)])}];
-  const md=N===32?Object.entries(mCycS[P]).flatMap(([k,a])=>a.map(([x,y])=>({x,y,c:`var(--${k})`,n:k+' (xsim)'}))):[];
-  chart($('f2b'),{x:[2,16],y:[0,ymax],xt:[2,4,6,8,10,12,14,16],yt:ticks(ymax),xl:'synapses per neuron, S',xn:'S',tf:v=>v+' cycles',
-    aria:`Cycles per step vs synapses at N = ${N}`,series:sb,dots:md});
+  const sb=[{c:'var(--A)',short:'A',pts:S2.map(s=>[s,cyc.A(s,P)])},{c:'var(--B)',short:'B',pts:S2.map(s=>[s,cyc.B(s,P)])}];
+  const md=Object.entries(mCycS[P]).flatMap(([k,a])=>a.map(([x,y])=>({x,y,c:`var(--${k})`,n:k+' (xsim, N = 32)'})));
+  chart($('f2b'),{x:[2,16],y:[0,30],xt:[2,4,6,8,10,12,14,16],yt:[0,10,20,30],xl:'synapses per neuron, S',xn:'S',tf:v=>v+' cycles',
+    aria:'Cycles per step vs synapses',series:sb,dots:md});
 }
 function f3(){
   const R=[ // measured P&R at 500 MHz target, S=8
@@ -231,15 +223,14 @@ function f3(){
   let h=`<div class="row h"><div>Build (S = 8)</div><div class="track" style="margin-top:14px"><div class="ref" style="left:${pc(400)};border:0"><span style="top:-8px">400 MHz</span></div><div class="ref" style="left:${pc(500)};border:0"><span style="top:-8px">500 MHz</span></div></div><div class="num">top speed</div><div class="num">step time</div></div>`;
   R.forEach(r=>{const f=1000/(2-r.wns), ok=r.wns>=0;
     h+=`<div class="row"><div class="n"><b style="color:var(--${r.d})">${r.d}</b>, N = ${r.N}, PIPE = ${r.P}</div><div class="track"><div class="ref" style="left:${pc(500)}"></div><div class="ref" style="left:${pc(400)}"></div><div class="mk" style="left:${pc(f)};background:var(--${r.d})"></div></div><div class="num ${ok?'':'fail'}">≈${Math.round(f)} MHz${ok?'':' ✕'}</div><div class="num">${(18/f*1000).toFixed(1)} ns</div></div>`});
-  h+=`<div class="row"><div class="n"><b style="color:var(--M)">Matt</b>, N = 32</div><div class="track mute small" style="display:flex;align-items:center">not timed; needs his RTL</div><div class="num">–</div><div class="num">–</div></div>`;
   $('f3').innerHTML=h;
 }
 function render(){
-  document.querySelectorAll('.vS').forEach(e=>e.textContent=st.S);document.querySelectorAll('.vN').forEach(e=>e.textContent=st.N);
+  document.querySelectorAll('.vS').forEach(e=>e.textContent=st.S);
   f1();f2();f3();
 }
-seg('sS',Ss,'S');seg('sN',[16,32,64,128],'N');
-legend('lg1','<span><i style="border-color:#8a93a6;border-top-style:dashed;border-top-width:1px"></i>K26 capacity</span>');legend('lg2','<span><i style="border-color:var(--M);border-top-style:dotted"></i>Matt at K = N/4</span>');
+seg('sS',Ss,'S');
+legend('lg1','<span><i style="border-color:#8a93a6;border-top-style:dashed;border-top-width:1px"></i>K26 capacity</span>');legend('lg2');
 $('pP').onchange=e=>{st.P=e.target.checked?1:0;render()};
 render();
 const ro=new ResizeObserver(()=>{f1();f2()});ro.observe($('f1a'));

@@ -68,7 +68,6 @@ Cycle counts don't depend on K for either design. B's token walk hides behind th
 | A: one mux per slot | 18 → 18 | 2,080 → 2,337 | 1,344 → 1,344 | 0 |
 | B: one mux per core (defaults) | 18 → 18 | 288 → 579 (160 are SRLs) | 1,600 → 232 | 0 |
 | B: one mux per core (all FFs) | 18 → 18 | 288 → 480 | 1,600 → 1,600 | 0 |
-| Matt (his table, NOT synthesised here) | max(18, K+5) | ≈708 | ≈2,100 | 192 b |
 
 ## Timing at 300 MHz (step_top, synth + opt + place + route, OOC)
 
@@ -83,5 +82,5 @@ Caveat: the h′ multiplier was removed in these runs (Vivado: "Removed DSP48E2 
 ## Not done yet
 
 - N ∈ {16, 64, 128} × S ∈ {2, 4, 16} sweep (synth.tcl supports it: `-tclargs util <top> <N> <S>`).
-- Design 4 (shared unit) and Matt's design (need his RTL).
+- Design 4 (shared unit).
 - Page estimator not updated.
