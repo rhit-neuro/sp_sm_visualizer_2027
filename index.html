@@ -111,7 +111,7 @@ td.win{color:var(--s3);font-weight:800}
       <button id="bReset">Reset</button>
       <label class="lbl">Speed <select id="speed"><option value="1200">slow</option><option value="600" selected>normal</option><option value="250">fast</option><option value="40">very fast</option></select></label>
       <span class="spacer"></span>
-      <div class="seg" id="segSyn"><button data-v="par" class="sel">Parallel slots</button><button data-v="shr">One shared unit</button></div>
+      <div class="seg" id="segSyn"><button data-v="par" class="sel">A: mux per slot</button><button data-v="hyb">B: mux per core</button><button data-v="shr">Shared unit</button></div>
       <label class="lbl">Values for <select id="selN"><option value="0">N0</option><option value="1">N1</option><option value="2">N2</option></select></label>
     </div>
 
@@ -209,9 +209,9 @@ function schedule(syn,S){
   const B=[], add=(id,s,len,slot)=>{B.push({id,s,e:s+len-1,slot});return s+len-1;};
   add("step",0,1); add("ion",1,7); add("ionu",1,8);
   let synDone, hEnd=0;
-  if(syn==="par"){ hEnd=add("hp",1,2); add("gp",1,2); add("gc",3,3); synDone=add("is",6,1); }
-  else if(syn==="hyb"){ for(let s=0;s<S;s++)hEnd=Math.max(hEnd,add("hp",1+s,2,s)); add("gp",1,2); add("gc",3,3); synDone=add("is",6,1); }
-  else for(let s=0;s<S;s++){ hEnd=Math.max(hEnd,add("hp",1+s,2,s)); add("gp",1+s,2,s); add("gc",3+s,3,s); add("is",6+s,1,s); synDone=add("acc",7+s,1,s); }
+  if(syn==="par"){ add("sel",1,1); hEnd=add("hp",1,2); add("gp",1,2); add("gc",3,3); synDone=add("is",6,1); }
+  else if(syn==="hyb"){ for(let s=0;s<S;s++){add("sel",1+s,1,s);hEnd=Math.max(hEnd,add("hp",1+s,2,s));} add("gp",1,2); add("gc",3,3); synDone=add("is",6,1); }
+  else for(let s=0;s<S;s++){ add("sel",1+s,1,s); hEnd=Math.max(hEnd,add("hp",1+s,2,s)); add("gp",1+s,2,s); add("gc",3+s,3,s); add("is",6+s,1,s); synDone=add("acc",7+s,1,s); }
   const lev=Math.ceil(Math.log2(syn==="shr"?10:9+S));
   const tEnd=add("sum",Math.max(7,synDone)+1,lev);
   const vEnd=add("v",tEnd+1,4);
@@ -221,26 +221,28 @@ function schedule(syn,S){
 
 // ---------- stages of the architecture diagram ----------
 const STAGES=[
-  {id:"in", x:20,  y:70, w:150,h:150, ids:["step"]},
-  {id:"hg", x:232, y:70, w:160,h:150, ids:["hp","gp"]},
-  {id:"gc", x:454, y:70, w:130,h:150, ids:["gc"]},
-  {id:"is", x:646, y:70, w:150,h:150, ids:["is","acc"]},
-  {id:"ion",x:646, y:250,w:150,h:74,  ids:["ion","ionu"]},
-  {id:"sum",x:858, y:70, w:120,h:150, ids:["sum"]},
-  {id:"v",  x:1040,y:70, w:130,h:150, ids:["v"]},
-  {id:"out",x:1232,y:70, w:148,h:150, ids:["cmp"]},
+  {id:"in", x:20,  y:70, w:140,h:150, ids:["step"]},
+  {id:"sel",x:210, y:70, w:120,h:150, ids:["sel"]},
+  {id:"hg", x:380, y:70, w:130,h:150, ids:["hp","gp"]},
+  {id:"gc", x:560, y:70, w:120,h:150, ids:["gc"]},
+  {id:"is", x:730, y:70, w:130,h:150, ids:["is","acc"]},
+  {id:"ion",x:730, y:250,w:130,h:74,  ids:["ion","ionu"]},
+  {id:"sum",x:910, y:70, w:110,h:150, ids:["sum"]},
+  {id:"v",  x:1070,y:70, w:120,h:150, ids:["v"]},
+  {id:"out",x:1240,y:70, w:140,h:150, ids:["cmp"]},
 ];
 const SG=Object.fromEntries(STAGES.map(s=>[s.id,s]));
 // wires; a token rides a wire during the cycle its source block finishes
 const EDGES=[
-  {k:"in-hg",  pts:[[170,145],[230,145]],            lab:"AP"},
-  {k:"hg-gc",  pts:[[392,145],[452,145]],            lab:"g′"},
-  {k:"gc-is",  pts:[[584,145],[644,145]],            lab:"g_c"},
-  {k:"is-sum", pts:[[796,145],[856,145]],            lab:"ΣI_syn"},
-  {k:"ion-sum",pts:[[796,287],[917,287],[917,222]],  lab:"I_ion"},
-  {k:"sum-v",  pts:[[978,145],[1038,145]],           lab:"I_tot"},
-  {k:"v-out",  pts:[[1170,145],[1230,145]],          lab:"V′"},
-  {k:"out-in", pts:[[1306,220],[1306,336],[95,336],[95,222]], lab:"spikes → S_prev (next step)", spk:true, fb:true},
+  {k:"in-sel", pts:[[160,145],[208,145]],            lab:"S_prev"},
+  {k:"sel-hg", pts:[[330,145],[378,145]],            lab:"AP"},
+  {k:"hg-gc",  pts:[[510,145],[558,145]],            lab:"g′"},
+  {k:"gc-is",  pts:[[680,145],[728,145]],            lab:"g_c"},
+  {k:"is-sum", pts:[[860,145],[908,145]],            lab:"ΣI_syn"},
+  {k:"ion-sum",pts:[[860,287],[965,287],[965,222]],  lab:"I_ion"},
+  {k:"sum-v",  pts:[[1020,145],[1068,145]],          lab:"I_tot"},
+  {k:"v-out",  pts:[[1190,145],[1238,145]],          lab:"V′"},
+  {k:"out-in", pts:[[1310,220],[1310,336],[90,336],[90,222]], lab:"spikes → S_prev (next step)", spk:true, fb:true},
 ];
 const EK=Object.fromEntries(EDGES.map(e=>[e.k,e]));
 function tokensAt(S,c){
@@ -248,10 +250,11 @@ function tokensAt(S,c){
   for(const b of S.blocks){
     if(b.e!==c)continue;
     const sl=b.slot!==undefined?" s"+b.slot:"";
-    if(b.id==="step")T.push(["in-hg",""]);
+    if(b.id==="step")T.push(["in-sel",""]);
+    else if(b.id==="sel")T.push(["sel-hg",sl]);
     else if(b.id==="gp")T.push(["hg-gc",sl]);
     else if(b.id==="gc")T.push(["gc-is",sl]);
-    else if(b.id==="is"&&par)T.push(["is-sum",""]);
+    else if(b.id==="is"&&syn!=="shr")T.push(["is-sum",""]);
     else if(b.id==="acc"&&b.slot===last)T.push(["is-sum",""]);
     else if(b.id==="ion")T.push(["ion-sum",""]);
     else if(b.id==="sum")T.push(["sum-v",""]);
@@ -275,7 +278,7 @@ function stState(st){
 
 // ---------- static datapath (redrawn once per cycle) ----------
 function renderDP(){
-  const rec=sim[step], n=rec.n[selN], par=syn==="par";
+  const rec=sim[step], n=rec.n[selN], shr=syn==="shr";
   const esc=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
   const shown=id=>{const s=stState(SG[id]);return s==="act"||s==="done";};
   const v=(id,x,d)=>shown(id)?fmt(x,d):"–";
@@ -292,34 +295,34 @@ function renderDP(){
 
   let s=`<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9aa7b4"/></marker><marker id="arS" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b5532b"/></marker></defs>`;
   // synaptic-module group
-  s+=`<rect x="220" y="32" width="590" height="200" rx="12" fill="none" stroke="#c99a12" stroke-dasharray="6 4"/>`;
-  s+=`<text x="234" y="54" font-size="12.5" font-weight="600" fill="#8b5b25">SYNAPTIC MODULE · ${par?"one unit per slot, all slots at once":"one shared unit, slot counter feeds s0, s1, … one per cycle"}</text>`;
-  s+=`<text x="858" y="54" font-size="12.5" font-weight="600" fill="#5f6b78">NEURON UPDATE</text>`;
+  s+=`<rect x="196" y="32" width="676" height="200" rx="12" fill="none" stroke="#c99a12" stroke-dasharray="6 4"/>`;
+  s+=`<text x="210" y="54" font-size="12.5" font-weight="600" fill="#8b5b25">SYNAPTIC MODULE · ${syn==="par"?"A: one AP mux per slot, all slots at once":syn==="hyb"?"B: one AP mux per core walks the slots, one per cycle":"one shared unit, one slot per cycle"}</text>`;
+  s+=`<text x="910" y="54" font-size="12.5" font-weight="600" fill="#5f6b78">NEURON UPDATE</text>`;
   // wires
   for(const e of EDGES)s+=`<path class="wire ${e.fb?"fb":""}" d="M${e.pts.map(p=>p.join(",")).join(" L")}" ${e.fb?'style="stroke:#b5532b"':""}/>`;
   s+=`<text x="110" y="330" font-size="11.5" fill="#b5532b">S_next becomes S_prev on the next step_en edge (double-buffered spike vector)</text>`;
   // stages
   const st0=stState(SG.in);
-  s+=box("in","1","Spike in",[["f","S_prev, AP = S_prev[src]"]],
-    bits(31,138,rec.Sprev,SRC[selN])+`<text class="v" x="31" y="196">s0: N${n.sl[0].src}→${n.sl[0].ap}</text><text class="v" x="31" y="212">s1: N${n.sl[1].src}→${n.sl[1].ap}</text>`);
-  s+=box("hg","2","h′ / g′  (2)",[["f","h′=a_r·h+(AP?k_h:0)"],["f","g′=a_d·g+Δt·h (old h)"],["v","h′ "+v("hg",n.sl[0].hp)+" "+v("hg",n.sl[1].hp)],["v","g′ "+v("hg",n.sl[0].gp)+" "+v("hg",n.sl[1].gp)]]);
-  s+=box("gc","3","g_syn,c  (3)",[["f","(ḡf)·g′"],["v","s0 "+v("gc",n.sl[0].gc,4)],["v","s1 "+v("gc",n.sl[1].gc,4)]]);
-  s+=box("is","4",par?"I_syn  (1)":"I_syn (1) + Σ",[["f","g_c·(V − E_syn)"],["v","s0 "+v("is",n.sl[0].I)],["v","s1 "+v("is",n.sl[1].I)],["v","Σ  "+v("is",n.Isyn)]]);
-  s+=box("ion","","Ionic module (7)",[["f","stand-in, not modelled"],["v","I_ion "+v("ion",n.Iion)]]);
-  s+=box("sum","5","I_total",[["f",`adder tree (${S.lev})`],["v",v("sum",n.Isyn+n.Iion)]]);
-  s+=box("v","6","V update (4)",[["f","V′ = V + k_v·I_tot"],["v","V  "+fmt(n.V,2)],["v","V′ "+v("v",n.Vp,2)]]);
+  s+=box("in","1","Spike vector",[["f","S_prev"]],bits(31,138,rec.Sprev,SRC[selN]));
+  s+=box("sel","2","AP select",[["f",syn==="par"?"A: mux per slot":syn==="hyb"?"B: mux per core":"1 shared mux"],["v","s0 ← N"+n.sl[0].src+": "+(shown("sel")?n.sl[0].ap:"–")],["v","s1 ← N"+n.sl[1].src+": "+(shown("sel")?n.sl[1].ap:"–")]]);
+  s+=box("hg","3","h′ / g′ update (2)",[["v","h′ "+v("hg",n.sl[0].hp)+" "+v("hg",n.sl[1].hp)],["v","g′ "+v("hg",n.sl[0].gp)+" "+v("hg",n.sl[1].gp)]]);
+  s+=box("gc","4","g_syn,c (3)",[["v","s0 "+v("gc",n.sl[0].gc,4)],["v","s1 "+v("gc",n.sl[1].gc,4)]]);
+  s+=box("is","5",shr?"I_syn + Σ (1)":"I_syn (1)",[["v","s0 "+v("is",n.sl[0].I)],["v","s1 "+v("is",n.sl[1].I)],["v","Σ  "+v("is",n.Isyn)]]);
+  s+=box("ion","","Ionic module (7)",[["f","stand-in"],["v","I_ion "+v("ion",n.Iion)]]);
+  s+=box("sum","6","I_total",[["f",`adder tree, ${S.lev} levels`],["v",v("sum",n.Isyn+n.Iion)]]);
+  s+=box("v","7","V update (4)",[["v","V  "+fmt(n.V,2)],["v","V′ "+v("v",n.Vp,2)]]);
   const outShown=shown("out"), sn=outShown?rec.Snext:[0,0,0];
-  s+=box("out","7","Spike out",[["f","V′≥V_th and V<V_th"],["v","spike "+(outShown?n.spk:"–")]],
-    `<text class="f" x="1243" y="162">S_next</text>`+bits(1243,168,sn));
+  s+=box("out","8","Spike out",[["v","spike "+(outShown?n.spk:"–")]],
+    `<text class="f" x="1251" y="162">S_next</text>`+bits(1251,168,sn));
   $("dpS").innerHTML=s;
 }
 
 // ---------- pipeline chart (replaces the c0..c16 tick strip) ----------
 const GL0=150, GT=26, RH=30;
-function rows(){const par=syn==="par";return[
-  ["in","1 Spike in",["step"]],["hg","2 h′ / g′",["hp","gp"]],["gc","3 g_syn,c",["gc"]],
-  ["is",par?"4 I_syn":"4 I_syn + Σ",["is","acc"]],["ion","Ionic (7) + upd (8)",["ion","ionu"]],
-  ["sum","5 I_total",["sum"]],["v","6 V update",["v"]],["out","7 Compare",["cmp"]]];}
+function rows(){const shr=syn==="shr";return[
+  ["in","1 Spike vector",["step"]],["sel","2 AP select",["sel"]],["hg","3 h′ / g′",["hp","gp"]],["gc","4 g_syn,c",["gc"]],
+  ["is",shr?"5 I_syn + Σ":"5 I_syn",["is","acc"]],["ion","Ionic (7) + upd (8)",["ion","ionu"]],
+  ["sum","6 I_total",["sum"]],["v","7 V update",["v"]],["out","8 Compare",["cmp"]]];}
 const cw=()=>(1400-GL0-10)/S.L;
 const gx=c=>GL0+c*cw();
 function renderGantt(){
