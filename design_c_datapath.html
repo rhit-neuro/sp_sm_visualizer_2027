@@ -50,9 +50,13 @@ svg .m{fill:var(--muted)}svg .h{font-weight:700;font-size:14.5px}svg .c{text-anc
 svg .tt{fill:var(--onacc);font-weight:800;font-size:12.5px;text-anchor:middle}
 .grp{fill:none;stroke:var(--actb);stroke-dasharray:6 4}
 svg .gl{fill:var(--gold);font-weight:700}
+.mb{stroke:var(--accent);stroke-width:2.4;stroke-dasharray:9 6}svg .ml{fill:var(--accent);font-weight:700}
 .cell{cursor:pointer;fill:transparent}.cell:hover{fill:var(--accent);fill-opacity:.09}
 .net{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:center}
 .net svg{min-width:0}.net p{margin:0 0 10px;font-size:.95rem}.net .seg{margin:6px 0 10px;display:flex;width:max-content}
+.lh{margin:20px 0 6px;font-size:1.05rem}.lim{width:100%;border-collapse:collapse;font-size:.95rem;font-variant-numeric:tabular-nums}
+.lim th,.lim td{padding:7px 0 7px 12px;text-align:right;border-bottom:1px solid var(--line)}.lim th{font-size:.86rem;color:var(--muted);vertical-align:bottom;border-color:var(--border)}
+.lim th:first-child,.lim td:first-child{text-align:left;padding-left:0}.net .cap{margin:8px 0 16px;font-size:.88rem;color:var(--muted)}
 .net .big{font-size:1.15rem;margin:0}.big b{font-size:2rem;font-variant-numeric:tabular-nums}
 @media(max-width:860px){.net{grid-template-columns:minmax(0,1fr)}}
 .c0{--k:light-dark(#265d97,#6fabe8)}.c1{--k:light-dark(#b8358f,#f07fcb)}.c2{--k:light-dark(#14806f,#4fd0b8)}
@@ -109,11 +113,18 @@ h2{margin:0 0 12px;font-size:1.15rem;letter-spacing:-.01em}
         <div class="seg" id="segC" role="group" aria-labelledby="cl"><button data-s="2">25%</button><button data-s="4">50%</button><button data-s="8">100%</button></div>
         <p class="big"><b id="nw"></b> wires</p>
         <p id="nx"></p>
-        <p><b>Everyone reads at once.</b> A spike bit is always on its wire, so all the cores that listen to it see it in the same cycle. Nobody waits.</p>
-        <p><b>Every wire has its own input.</b> Wires from different bits are never joined, so the bits can’t interfere with each other.</p>
-        <p><b>Each core writes one bit back.</b> It only ever writes its own row of S_next.</p>
-        <p><b>It looks like a layer of a neural network,</b> where each neuron’s output goes to many others. The difference is that only a 1-bit spike travels, and it loops back to the same neurons in the next time step.</p>
-        <p><b>Wires use no logic or DSPs,</b> but they do take up routing space and add delay. Our biggest test so far, 4,096 connections with only the spike wiring built, met timing at 500 MHz in Vivado.</p>
+        <h3 class="lh">Wire limit: 4,096 tested so far</h3>
+        <table class="lim">
+          <thead><tr><th scope="col">Neurons × synapses</th><th scope="col">Wires</th><th scope="col">Clock period left</th></tr></thead>
+          <tbody>
+            <tr><td>128 × 8</td><td>1,024</td><td>30%</td></tr>
+            <tr><td>256 × 8</td><td>2,048</td><td>24%</td></tr>
+            <tr><td>128 × 32</td><td>4,096</td><td>17%</td></tr>
+            <tr><td>64 × 64 (all connected)</td><td>4,096</td><td>14%</td></tr>
+          </tbody>
+        </table>
+        <p class="cap">Spike wires only, placed and routed at 500 MHz. More than 4,096 is untested.</p>
+        <p><b>Our limit so far is 64 fully connected neurons.</b> The full design, with 4 h′ blocks per core, met 500 MHz at that size with almost no time to spare (0.013 ns).</p>
       </div>
     </div>
   </section>
@@ -142,7 +153,7 @@ h2{margin:0 0 12px;font-size:1.15rem;letter-spacing:-.01em}
       <div class="status" id="pills"></div>
       <svg id="gt" role="img" aria-label="Timeline: which block is busy on each clock cycle"><g id="gS"></g><line id="gH" style="stroke:var(--text)" stroke-width="2"/></svg>
     </div>
-    <p class="note">The cycle schedule of the sweeps and h′ blocks is the one in our RTL simulation (8 synapses per core). The rest of the core uses the latencies from the NeuronCore diagram. Spikes here are made up so there is something to follow. Stored h shows “–” until this time step’s value is ready.</p>
+    <p class="note">The cycle schedule of the sweeps and h′ blocks is the one in our RTL simulation (8 synapses per core). The rest of the core uses the latencies from the NeuronCore diagram. Spikes here are made up so there is something to follow. Stored h shows “–” until this time step’s value is ready. The blue dashed line marks what our spike-delivery numbers cover: everything from the threshold compare until each spike bit reaches its h′ block. With 4 h′ blocks, that takes 4 cycles.</p>
   </section>
 </div>
 <script>
@@ -213,6 +224,7 @@ function draw(){
     s+=W(`M${X.st+130},${y} L${X.rest-3},${y}`,"ar");
     s+=R(X.st,y-17,130,34,"box "+(cyc===w?"act":nw?"done":""),6)+T(X.st+11,y+5,"syn "+(k+1),"m")+T(X.st+119,y+5,nw?r.h2[k].toFixed(3):"–",nw?"e n":"e m");
   }
+  s+=`<path class="mb" d="M554,30 V506"/>`+T(546,43,"Our LUT, FF and cycle counts stop here ▸","e ml");
   const cy=Y0+4*SH;
   s+=R(X.rest,Y0,X.rw,8*SH,"box "+(cyc>0?"act":""),9)+T(X.rest+X.rw/2,cy+5,"Same as Design B","c");
   s+=W(FB,"ar")+T(760,555,"N1’s spike bit goes back into S_next","c m");
