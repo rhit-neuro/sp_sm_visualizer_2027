@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design C Datapath: Cycle Explorer</title>
+<meta name="claude:search" content="An animated datapath of one neuron core in Design C: spike bits run from the spike vector over hardwires to parallel h′ blocks in sweeps, and each new h is stored for the rest of the core. Play it or step cycle by cycle, switch between 1, 2, 4 and 8 h′ blocks, and follow a timeline of which block is busy on each clock cycle. A flowchart shows how a chosen network becomes wires, and a network view shows one spike vector branching to eight cores at 25, 50 or 100% connected.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#11161c);--panel:light-dark(#fff,#1a2129);--card:light-dark(#fbfcfd,#212a34);--text:light-dark(#18202a,#e8edf3);--muted:light-dark(#566270,#a3b0bd);--border:light-dark(#cbd3dc,#3b4855);--line:light-dark(#e3e8ee,#2b3540);--wire:light-dark(#b3bec9,#51606f);--accent:light-dark(#265d97,#6fabe8);--onacc:light-dark(#fff,#0d1520);--accentbg:light-dark(#e7f0fa,#1f3246);--act:light-dark(#fff4cf,#473a12);--actb:light-dark(#c99a12,#dcb03a);--done:light-dark(#eaf5e7,#203524);--doneb:light-dark(#487a3f,#7fb874);--spk:light-dark(#b5532b,#f08a5c);--spkbg:light-dark(#fbe9df,#4a2a1b);--gold:light-dark(#8b5b25,#dcb03a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+.app{max-width:1360px;margin:0 auto;padding:22px 16px 40px}
+h1{margin:0 0 4px;font-size:1.6rem;letter-spacing:-.02em;line-height:1.15}
+.sub{margin:0 0 14px;color:var(--muted)}
+.section{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px}
+button,select{font:inherit;color:inherit}
+button{min-height:40px;border:1px solid var(--border);border-radius:8px;background:var(--panel);padding:5px 13px;cursor:pointer}
+button:hover{background:var(--accentbg)}
+button.primary,.seg button.sel{background:var(--accent);color:var(--onacc);border-color:var(--accent)}
+#bPlay{min-width:84px}
+button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+select{min-height:40px;border:1px solid var(--border);border-radius:8px;background:var(--panel);padding:4px 8px}
+.bar,.status{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.spacer{flex:1}
+.lbl{font-size:.86rem;font-weight:600;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-width:44px;border-right:1px solid var(--border)}
+.seg button:last-child{border-right:0}
+#say{margin:14px 0 8px;padding:10px 14px;border-radius:8px;background:var(--accentbg);font-size:1.02rem;min-height:4.5em}
+#say b{font-variant-numeric:tabular-nums}
+.status{margin:10px 0 14px}
+.pill{border:1px solid var(--border);border-radius:999px;padding:3px 12px;background:var(--card);font-size:.9rem;font-variant-numeric:tabular-nums}
+.pill b{font-weight:700}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:1080px;height:auto}
+svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;fill:var(--text);font-size:13.5px}
+.note{font-size:.88rem;color:var(--muted);margin:14px 0 0;max-width:85ch}
+svg .m{fill:var(--muted)}svg .h{font-weight:700;font-size:14.5px}svg .c{text-anchor:middle}svg .e{text-anchor:end}svg .n{font-variant-numeric:tabular-nums}
+.box{fill:var(--card);stroke:var(--wire);stroke-width:1.3}
+.box.act{fill:var(--act);stroke:var(--actb);stroke-width:2.4}
+.box.done{fill:var(--done);stroke:var(--doneb)}
+.bit{fill:var(--panel);stroke:var(--wire)}
+.bit.one{fill:var(--spkbg);stroke:var(--spk);stroke-width:1.6}
+.w{fill:none;stroke:var(--wire);stroke-width:1.6}
+.w.on{stroke:var(--accent);stroke-width:3}
+.w.on.s{stroke:var(--spk)}
+.w.ar{marker-end:url(#ar)}
+.tok{fill:var(--accent);stroke:var(--panel);stroke-width:2}.tok.s{fill:var(--spk)}
+svg .tt{fill:var(--onacc);font-weight:800;font-size:12.5px;text-anchor:middle}
+.grp{fill:none;stroke:var(--actb);stroke-dasharray:6 4}
+svg .gl{fill:var(--gold);font-weight:700}
+.cell{cursor:pointer;fill:transparent}.cell:hover{fill:var(--accent);fill-opacity:.09}
+.net{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:center}
+.net svg{min-width:0}.net p{margin:0 0 10px;font-size:.95rem}.net .seg{margin:6px 0 10px;display:flex;width:max-content}
+.net .big{font-size:1.15rem;margin:0}.big b{font-size:2rem;font-variant-numeric:tabular-nums}
+@media(max-width:860px){.net{grid-template-columns:minmax(0,1fr)}}
+.c0{--k:light-dark(#265d97,#6fabe8)}.c1{--k:light-dark(#b8358f,#f07fcb)}.c2{--k:light-dark(#14806f,#4fd0b8)}
+.nw{stroke:var(--wire);stroke-width:1;fill:none}.nw.k{stroke:var(--k);stroke-width:2}
+.pin{fill:var(--wire)}.pin.k,.nd{fill:var(--k)}.nb{stroke:var(--wire);fill:var(--card)}.nb.k{stroke:var(--k);stroke-width:2.4}
+h2{margin:0 0 12px;font-size:1.15rem;letter-spacing:-.01em}
+.section+.section{margin-top:18px}
+.flow{display:grid;grid-template-columns:3fr 2fr;gap:36px}
+.flow section{display:flex;flex-direction:column;border:1px dashed var(--actb);border-radius:12px;padding:10px 12px 12px}
+.flow h3{margin:0 0 8px;font-size:.9rem;color:var(--gold)}
+.flow ol{flex:1;list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:26px}
+.flow li{position:relative;border:1.3px solid var(--wire);border-radius:9px;background:var(--card);padding:10px 12px;font-size:.92rem;line-height:1.4}
+.flow li b{display:block;font-size:1rem;margin-bottom:3px}
+.flow li::after{content:"→";position:absolute;right:-22px;top:50%;transform:translateY(-50%);font-size:18px;color:var(--muted)}
+.flow section:first-child li:last-child::after{right:-40px}
+.flow section:last-child li:last-child::after{content:none}
+.bits{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;margin-top:8px;text-align:center;font-size:13px;line-height:20px;font-variant-numeric:tabular-nums}
+.bits i{font-style:normal;border:1px solid var(--wire);border-radius:3px;height:22px;color:var(--muted)}
+.bits i.on{background:var(--accent);border-color:var(--accent);color:var(--onacc);font-weight:700}
+.bits.wires i{border:0;background:linear-gradient(var(--accent),var(--accent)) center/3px 100% no-repeat}
+.bits.wires i.no{background:none}
+.back{position:relative;margin:0 10% 0 9%;height:34px;border:2px solid var(--wire);border-top:0;border-radius:0 0 10px 10px;display:flex;align-items:end;justify-content:center;font-size:.92rem}
+.back::before{content:"";position:absolute;left:-7px;top:-4px;border:6px solid transparent;border-top:0;border-bottom:9px solid var(--wire)}
+.back span{background:var(--panel);padding:0 10px;transform:translateY(50%)}
+@media(max-width:1100px){.flow,.flow ol{grid-template-columns:1fr;grid-auto-flow:row}.flow li::after,.flow section:first-child li:last-child::after{content:"↓";right:auto;left:50%;top:auto;bottom:-25px;transform:translateX(-50%)}.flow section:first-child li:last-child::after{bottom:-46px}.back{margin:10px 0 0;height:auto;border:0}.back::before{content:none}.back span{transform:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Design C Datapath: Cycle Explorer</h1>
+  <p class="sub">How spikes reach every neuron, from choosing the network down to each clock cycle.</p>
+  <section class="section" aria-labelledby="fh">
+    <h2 id="fh">How a network becomes wires on the chip</h2>
+    <div class="flow">
+      <section><h3>Before the sim, once per network</h3><ol>
+        <li><b>1. Choose the network</b>Planned inputs: a connection percentage, or an exact list of who connects to whom.</li>
+        <li><b>2. Make the mask</b>A script marks who each neuron listens to. N1’s row for N1–N12:<div class="bits" id="fb" role="img" aria-label="N1’s mask: 1 for N2, N4, N5, N6, N8, N9, N10 and N12, 0 for the rest"></div></li>
+        <li><b>3. Build the chip</b>Vivado makes a wire for each 1 and nothing for each 0. The mask isn’t on the chip.<div class="bits wires" id="fw" role="img" aria-label="One wire for each 1 in the mask, none for each 0"></div></li>
+      </ol></section>
+      <section><h3>On the KR260 board</h3><ol>
+        <li><b>4. Load it</b>The finished build goes onto the board with its wires already in place.</li>
+        <li><b>5. Run the sim</b>Run it as many times as you like. The wires never change during a run.</li>
+      </ol></section>
+    </div>
+    <div class="back"><span>New network: start again at step 1</span></div>
+  </section>
+
+  <section class="section" aria-labelledby="nh">
+    <h2 id="nh">One spike vector, shared by every core</h2>
+    <div class="net">
+      <svg id="nt" viewBox="0 0 820 566" role="img" aria-label="Eight spike bits on the left, eight neuron cores on the right. Each bit branches to every core that listens to it, and each wire lands on its own input."><g id="nS"></g><g id="nT"></g></svg>
+      <div>
+        <span class="lbl" id="cl">How connected is the network?</span>
+        <div class="seg" id="segC" role="group" aria-labelledby="cl"><button data-s="2">25%</button><button data-s="4">50%</button><button data-s="8">100%</button></div>
+        <p class="big"><b id="nw"></b> wires</p>
+        <p id="nx"></p>
+        <p><b>Everyone reads at once.</b> A spike bit is always on its wire, so all the cores that listen to it see it in the same cycle. Nobody waits.</p>
+        <p><b>Every wire has its own input.</b> Wires from different bits are never joined, so the bits can’t interfere with each other.</p>
+        <p><b>Each core writes one bit back.</b> It only ever writes its own row of S_next.</p>
+        <p><b>It looks like a layer of a neural network,</b> where each neuron’s output goes to many others. The difference is that only a 1-bit spike travels, and it loops back to the same neurons in the next time step.</p>
+        <p><b>Wires use no logic or DSPs,</b> but they do take up routing space and add delay. Our biggest test so far, 4,096 connections with only the spike wiring built, met timing at 500 MHz in Vivado.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="dh">
+    <h2 id="dh">Inside one core: what happens in each time step</h2>
+    <p class="sub">One neuron core (N1) that listens to 8 of 12 neurons.</p>
+    <div class="bar">
+      <button id="bPlay" class="primary">Play</button>
+      <button id="bPrev" aria-label="Previous cycle">‹ Cycle</button>
+      <button id="bNext" aria-label="Next cycle">Cycle ›</button>
+      <button id="bStep">Next time step</button>
+      <button id="bReset">Reset</button>
+      <label class="lbl">Speed <select id="speed"><option value="2600">slow</option><option value="1400" selected>normal</option><option value="600">fast</option></select></label>
+      <span class="spacer"></span>
+      <span class="lbl" id="pl">h′ blocks (P)</span>
+      <div class="seg" id="segP" role="group" aria-labelledby="pl"><button data-p="1">1</button><button data-p="2">2</button><button data-p="4">4</button><button data-p="8">8</button></div>
+    </div>
+    <p id="say"></p>
+    <div class="scroll" tabindex="0" aria-label="Datapath drawing, scrolls sideways on small screens">
+      <svg id="dp" viewBox="0 0 1400 590" role="img" aria-label="Design C datapath, left to right: spike vector, hardwires, parallel h prime blocks, stored h, rest of the core">
+        <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L8,4 L0,8 z" style="fill:var(--wire)"/></marker>
+        <pattern id="hat" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="8" style="fill:var(--line)"/></pattern></defs>
+        <g id="dS"></g><g id="dT"></g>
+      </svg>
+      <div class="status" id="pills"></div>
+      <svg id="gt" role="img" aria-label="Timeline: which block is busy on each clock cycle"><g id="gS"></g><line id="gH" style="stroke:var(--text)" stroke-width="2"/></svg>
+    </div>
+    <p class="note">The cycle schedule of the sweeps and h′ blocks is the one in our RTL simulation (8 synapses per core). The rest of the core uses the latencies from the NeuronCore diagram. Spikes here are made up so there is something to follow. Stored h shows “–” until this time step’s value is ready.</p>
+  </section>
+</div>
+<script>
+{
+"use strict";
+const $=id=>document.getElementById(id), N=12, S=8, L=18, STEPS=200;
+const MASK=[0,1,0,1,1,1,0,1,1,1,0,1], SRC=MASK.map((m,i)=>m?i:-1).filter(i=>i>=0);
+$("fb").innerHTML=MASK.map(m=>`<i class="${m?"on":""}">${m}</i>`).join("");$("fw").innerHTML=MASK.map(m=>`<i class="${m?"":"no"}"></i>`).join("");
+// ---- made-up spikes, real h arithmetic (h' = a*h + AP*k) ----
+let seed=2; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const rec=[]; {
+  let h=Array(S).fill(0);
+  for(let t=-12;t<STEPS+1;t++){
+    const v=MASK.map(()=>rnd()<.36?1:0), ap=SRC.map(i=>v[i]);
+    const h2=h.map((x,k)=>.75*x+ap[k]*.75);
+    if(t>=0)rec.push({v,ap,h2}); else rec.prev=v;
+    h=h2;
+  }
+}
+// ---- schedule, one mux register and one h-memory read register ----
+let P=4, step=0, cyc=1, playing=false, t0=performance.now();
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const B=()=>S/P, selC=t=>1+t, hS=t=>2+t, wb=t=>5+t, hEnd=()=>B()===1?4:B()+4;
+const rng=t=>P===1?`synapse ${t+1}`:`synapses ${t*P+1}–${(t+1)*P}`;
+// ---- geometry ----
+const Y0=92, RH=34, SH=51, ry=i=>Y0+i*RH+RH/2, iy=x=>Y0+x*SH+SH/2;
+const idx=k=>(k%P)*B()+Math.floor(k/P), lane=u=>Y0+(u+.5)*B()*SH;
+const X={nx:46,pv:108,sel:490,hp:584,st:890,rest:1100,rw:230};
+const bez=k=>{const a=ry(SRC[k]),b=iy(idx(k));return `M${X.pv+36},${a} L${X.pv+92},${a} C${X.pv+210},${a} ${X.sel-180},${b} ${X.sel-60},${b} L${P===8?X.hp:X.sel},${b}`+(P===8?"":` L${X.sel+34},${lane(k%P)} L${X.hp},${lane(k%P)}`);};
+const out=k=>{const a=lane(k%P),b=iy(idx(k)),x=X.hp+190;return `M${x},${a} C${x+50},${a} ${X.st-50},${b} ${X.st},${b}`;};
+const T=(x,y,s,c="")=>`<text x="${x}" y="${y}" class="${c}">${s}</text>`;
+const R=(x,y,w,h,c,r=5)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" class="${c}"/>`;
+const W=(d,c="")=>`<path d="${d}" class="w ${c}"/>`;
+
+function draw(){
+  const r=rec[step], old=step?rec[step-1].v:rec.prev, b=B(); let s="";
+  const cur=cyc===0?old:r.v, t=cyc-1, sw=t>=0&&t<b;
+  s+=`<rect class="grp" x="157" y="22" width="${X.st+146-157}" height="512" rx="12"/>`+T(170,43,"Design C","gl");
+  const hd=(x,a,c="c")=>T(x,78,a,"h "+c);
+  s+=hd(X.nx+18,"S_next")+hd(X.pv+18,"S_prev")+hd(320,"Hardwires")+hd(X.hp+95,P+" h′ block"+(P>1?"s":""))+hd(X.st+65,b>1?"Stored h":"h, kept in block")+hd(X.rest+X.rw/2,"Rest of the core");
+  // wires first
+  for(let k=0;k<S;k++){const on=sw&&Math.floor(k/P)===t;if(!on)s+=W(bez(k));}
+  for(let k=0;k<S;k++){const on=sw&&Math.floor(k/P)===t;if(on)s+=W(bez(k),"on"+(r.ap[k]?" s":""));}
+  // bits
+  for(let i=0;i<N;i++){
+    const y=ry(i)-14, nx=cyc===0?r.v[i]:0, v=cur[i], m=MASK[i];
+    s+=T(40,ry(i)+5,"N"+(i+1),"e");
+    s+=R(X.nx,y,36,28,"bit"+(nx?" one":""))+T(X.nx+18,ry(i)+5,nx,"c n"+(nx?"":" m"));
+    s+=R(X.pv,y,36,28,"bit"+(v?" one":""))+T(X.pv+18,ry(i)+5,v,"c n");
+    if(!m)s+=T(164,ry(i)+5,"no wire","m");
+  }
+  s+=T(170,522,"These wires come from N1’s mask and were set when the chip was built (steps 2 and 3).","m");
+  // lanes
+  for(let u=0;u<P;u++){
+    const c=lane(u), top=c-b*SH/2;
+    if(b>1){s+=`<path class="box ${sw?"act":""}" d="M${X.sel},${top+9} L${X.sel+34},${Math.max(top+16,c-40)} L${X.sel+34},${Math.min(top+b*SH-16,c+40)} L${X.sel},${top+b*SH-9} z"/>`+T(X.sel+17,c+5,b+":1","c");}
+    const on=[0,1,2].map(q=>{const j=cyc-2-q;return j>=0&&j<b?j:-1}), busy=on.some(j=>j>=0), H=P===8?46:70, y=c-H/2;
+    s+=R(X.hp,y,190,H,"box "+(busy?"act":cyc>b+3?"done":""),8)+T(X.hp+11,y+(P===8?15:22),"h′ block "+(u+1),P===8?"":"h");
+    const ws=on.filter(j=>j>=0).sort((a,b)=>a-b).map(j=>j*P+u+1);
+    s+=T(X.hp+11,y+(P===8?35:50),ws.length?"syn "+ws.join(", "):cyc>b+3?"done":"waiting",ws.length?"n":"m");
+  }
+  const wr=k=>cyc===(b===1?4:wb(Math.floor(k/P)));
+  for(let k=0;k<S;k++)if(!wr(k))s+=W(out(k));
+  for(let k=0;k<S;k++)if(wr(k))s+=W(out(k),"on");
+  for(let k=0;k<S;k++){
+    const y=iy(idx(k)), t=Math.floor(k/P), w=b===1?4:wb(t), nw=cyc>w;
+    s+=`<text x="${X.sel-8}" y="${y-7}" class="e m" style="paint-order:stroke;stroke:var(--panel);stroke-width:5px">syn ${k+1}</text>`;
+    s+=W(`M${X.st+130},${y} L${X.rest-3},${y}`,"ar");
+    s+=R(X.st,y-17,130,34,"box "+(cyc===w?"act":nw?"done":""),6)+T(X.st+11,y+5,"syn "+(k+1),"m")+T(X.st+119,y+5,nw?r.h2[k].toFixed(3):"–",nw?"e n":"e m");
+  }
+  const cy=Y0+4*SH;
+  s+=R(X.rest,Y0,X.rw,8*SH,"box "+(cyc>0?"act":""),9)+T(X.rest+X.rw/2,cy+5,"Same as Design B","c");
+  s+=W(FB,"ar")+T(760,555,"N1’s spike bit goes back into S_next","c m");
+  $("dS").innerHTML=s;
+}
+const FB=`M${X.rest+X.rw/2},${Y0+8*SH} L${X.rest+X.rw/2},566 L${X.nx+18},566 L${X.nx+18},${Y0+N*RH+4}`;
+
+// ---- moving bits ----
+function moves(){
+  const r=rec[step], m=[], t=cyc-1, b=B();
+  if(cyc===0)r.v.forEach((v,i)=>m.push([`M${X.nx+18},${ry(i)} L${X.pv+18},${ry(i)}`,v,v]));
+  if(t>=0&&t<b){
+    for(let u=0;u<P;u++){const k=t*P+u;m.push([bez(k),r.ap[k],r.ap[k]]);}
+  }
+  for(let j=0;j<b;j++)if(cyc===(b===1?4:wb(j)))for(let u=0;u<P;u++)m.push([out(j*P+u),"h′",0]);
+  if(cyc===17)m.push([FB,rec[step+1].v[0],rec[step+1].v[0]]);
+  return m;
+}
+let mv=[];
+function setMoves(){
+  $("dT").innerHTML=moves().map(([d,l,s])=>`<g><path d="${d}" fill="none"/><circle class="tok ${s?"s":""}" r="10"/><text class="tt" y="4.5">${l}</text></g>`).join("");
+  mv=[...$("dT").children].map(g=>({g,p:g.firstChild,len:g.firstChild.getTotalLength()}));
+}
+function place(f){
+  const e=f*f*(3-2*f);
+  for(const o of mv){const q=o.p.getPointAtLength(o.len*e);for(const c of [o.g.children[1],o.g.children[2]])c.setAttribute("transform",`translate(${q.x},${q.y})`);}
+  const x=gx(cyc+f);$("gH").setAttribute("x1",x);$("gH").setAttribute("x2",x);
+}
+
+// ---- timeline ----
+const GX=170, gw=(1400-GX-10)/L, gx=c=>GX+c*gw;
+function gantt(){
+  const b=B(), top=28, rh=38, ln=Math.min(b,3), rows=["Spike vector swap","Sweeps over hardwires","h′ blocks","Write h′ to memory","Rest of the core"], ex=[0,14,30][ln-1], ty=r=>top+r*rh+(r>2?ex:0), H=ty(rows.length)+4;
+  $("gt").setAttribute("viewBox",`0 0 1400 ${H}`);
+  let s=`<rect x="${gx(cyc)}" y="0" width="${gw}" height="${H}" style="fill:var(--accentbg)"/>`;
+  for(let c=0;c<L;c++)s+=T(gx(c)+gw/2,18,"c"+c,"c n "+(c===cyc?"h":"m"))+`<path d="M${gx(c)},${top-4} V${H}" style="stroke:var(--line)"/>`;
+  const bar=(r,a,z,l,li=0,n=1)=>{const h=(rh-8+(r===2?ex:0))/n,x=gx(a)+2,w=(z-a+1)*gw-4,y=ty(r)+4+li*h;s+=R(x,y,w,h-1.5,"box "+(cyc>z?"done":cyc>=a?"act":""),4);if(l)s+=`<text x="${x+w/2}" y="${y+h/2+4}" class="c" style="font-size:12.5px">${l}</text>`;};
+  rows.forEach((n,r)=>s+=T(GX-12,ty(r)+(rh+(r===2?ex:0))/2+5,n,"e"));
+  bar(0,0,0,"");
+  for(let t=0;t<b;t++){bar(1,selC(t),selC(t),b>1?"sweep "+(t+1):"all 8");bar(2,hS(t),hS(t)+2,b>1?rng(t):"synapses 1–8",t%ln,ln);if(b>1)bar(3,wb(t),wb(t),"");}
+  if(b===1)s+=T(gx(2)+6,ty(3)+rh/2+5,"not needed: h′ stays in the block","m");
+  bar(4,1,17,"same as Design B");
+  const a=hEnd()+1,n=17-a;
+  s+=`<rect x="${gx(a)+2}" y="${ty(2)+4}" width="${n*gw-4}" height="${rh+ex-9}" rx="4" style="fill:url(#hat);stroke:var(--border);stroke-dasharray:4 3"/>`+`<text x="${gx(a)+n*gw/2}" y="${ty(2)+(rh+ex)/2+5}" class="c" style="paint-order:stroke;stroke:var(--panel);stroke-width:6px">${n} spare cycles</text>`;
+  for(let c=0;c<L;c++)s+=`<rect class="cell" data-c="${c}" x="${gx(c)}" y="0" width="${gw}" height="${H}"><title>Go to cycle ${c}</title></rect>`;
+  $("gS").innerHTML=s;$("gH").setAttribute("y1",top-4);$("gH").setAttribute("y2",H);
+  $("gS").querySelectorAll(".cell").forEach(e=>e.onclick=()=>{stop();cyc=+e.dataset.c;render();});
+}
+
+function say(){
+  const b=B(), t=cyc-1, o=[], blk=P>1?`the ${P} h′ blocks`:"the h′ block";
+  if(cyc===0)o.push("A new time step starts. S_next moves into S_prev, so every core can see who spiked last step.");
+  if(t===0)o.push("N1 only has wires from the 8 neurons it listens to.");
+  if(t>=0&&t<b)o.push(b===1?`All 8 bits go straight over their hardwires to ${blk}.`:`Sweep ${t+1} of ${b}: ${rng(t)} ${P>1?"go":"goes"} over the hardwires to ${blk}.`);
+  if(cyc===1)o.push("The rest of the core starts now too, using the h stored in the last time step.");
+  const a=[];for(let j=0;j<b;j++)if(cyc>=hS(j)&&cyc<hS(j)+3)a.push(j);
+  if(a.length&&cyc>1&&b<8&&!(t<b))o.push(`The h′ blocks are working on ${a.map(rng).join(" and ")}.`);
+  else if(a.length&&cyc>1)o.push(b===1?"The h′ blocks are working.":`h′ is being computed for ${a.length>1&&P===1?`synapses ${a[0]+1}–${a[a.length-1]+1}`:a.map(rng).join(" and ")}.`);
+  for(let j=0;j<b;j++)if(b>1&&cyc===wb(j))o.push(`The new h for ${rng(j)} ${P>1?"are":"is"} written to memory.`.replace("The new h for synapses","The new h values for synapses"));
+  if(cyc>hEnd()&&cyc<17)o.push(`Every h′ is done. The next values are only needed in the next time step, so these cycles are spare. The rest of the core is still working.`);
+  if(cyc===17)o.push(`N1 ${rec[step+1].v[0]?"crossed the threshold, so it writes a 1":"stayed below the threshold, so it writes a 0"} into S_next. Every other core writes its own bit in the same cycle.`);
+  $("say").innerHTML=`<b>Time step ${step}, cycle ${cyc}.</b> ${o.join(" ")}`;
+}
+function render(){
+  t0=performance.now();
+  document.querySelectorAll("#segP button").forEach(b=>{const on=+b.dataset.p===P;b.classList.toggle("sel",on);b.setAttribute("aria-pressed",on);});
+  $("pills").innerHTML=[["h′ blocks per core",P],["Sweeps (S / P)",B()],["Last h′ cycle","c"+hEnd()],["Time step",L+" cycles"]].map(([a,b])=>`<span class="pill">${a}: <b>${b}</b></span>`).join("");
+  draw();setMoves();gantt();say();place(still?1:0);
+}
+function loop(now){
+  const f=Math.min(1,Math.max(0,(now-t0)/ +$("speed").value));
+  if(!still){place(f);netDots(now%2800/2800);}
+  if(playing&&f>=1)adv();
+  requestAnimationFrame(loop);
+}
+function adv(){if(cyc<L-1)cyc++;else if(step<STEPS-1){step++;cyc=0;}else stop();render();}
+function stop(){playing=false;$("bPlay").textContent="Play";}
+const go=f=>()=>{stop();f();render();};
+$("bPlay").onclick=()=>{if(playing)return stop();playing=true;t0=performance.now();$("bPlay").textContent="Pause";};
+$("bNext").onclick=go(()=>{if(cyc<L-1)cyc++;else if(step<STEPS-1){step++;cyc=0;}});
+$("bPrev").onclick=go(()=>{if(cyc>0)cyc--;else if(step>0){step--;cyc=L-1;}});
+$("bStep").onclick=go(()=>{if(step<STEPS-1){step++;cyc=0;}});
+$("bReset").onclick=go(()=>{step=0;cyc=0;});
+document.querySelectorAll("#segP button").forEach(b=>b.onclick=()=>{P=+b.dataset.p;cyc=1;render();});
+addEventListener("keydown",e=>{
+  if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
+  if(e.key==="ArrowRight"){e.preventDefault();$("bNext").click();}
+  else if(e.key==="ArrowLeft"){e.preventDefault();$("bPrev").click();}
+  else if(e.key===" "&&e.target.tagName!=="BUTTON"){e.preventDefault();$("bPlay").click();}
+});
+// ---- the whole network ----
+const NET={2:[[1,4],[0,2],[1,6],[0,2],[2,7],[1,3],[0,5],[4,6]],4:[[1,2,4,6],[0,2,3,5],[0,1,4,6],[0,1,2,7],[1,2,3,6],[0,3,4,7],[0,2,3,5],[1,4,5,6]],8:Array.from({length:8},()=>[0,1,2,3,4,5,6,7])};
+let C=4, nd=[];
+function net(){
+  const ny=i=>38+i*61+26, k=j=>j<3?` k c${j}`:"", L=[]; let a="",b="",o="";
+  NET[C].forEach((l,i)=>l.forEach((j,q)=>{const y=ny(i)+(q-(C-1)/2)*(C===8?5.6:C===4?10:16);L.push([j,160,ny(j),594,y]);}));
+  for(const [j,x1,y1,x2,y2] of L){const t=`<path class="nw${k(j)}" d="M${x1},${y1} L${x2},${y2}"/>`;if(j<3)b+=t;else a+=t;o+=`<circle class="pin${k(j)}" cx="${x2}" cy="${y2}" r="2.6"/>`;}
+  let z=T(113,24,"S_next","e h")+T(121,24,"S_prev","h")+T(675,24,"Neuron cores","c h");
+  for(let i=0;i<8;i++){
+    z+=T(62,ny(i)+5,"N"+(i+1),"e")+`<rect class="nb" x="72" y="${ny(i)-26}" width="44" height="52"/><rect class="nb${k(i)}" x="116" y="${ny(i)-26}" width="44" height="52"/>`;
+    z+=`<rect class="nb" x="594" y="${ny(i)-25}" width="162" height="50" rx="7"/>`+T(675,ny(i)+5,"Core N"+(i+1),"c h");
+  }
+  z+=W(`M756,${ny(7)} L790,${ny(7)} L790,550 L94,550 L94,${ny(7)+30}`,"ar")+T(442,542,"N8’s own bit goes back into S_next (every core has one of these)","c m");
+  $("nS").innerHTML=a+b+z+o;
+  nd=L.filter(l=>l[0]<3);
+  $("nT").innerHTML=nd.map(l=>`<circle class="nd c${l[0]}" r="5.5"/>`).join("");
+  $("nw").textContent=8*C;
+  $("nx").textContent=`8 cores × ${C} connections each`+(C===8?", so every neuron hears every neuron.":".");
+  document.querySelectorAll("#segC button").forEach(b=>{const on=+b.dataset.s===C;b.classList.toggle("sel",on);b.setAttribute("aria-pressed",on);});
+  netDots(still?.5:0);
+}
+function netDots(f){const e=Math.min(1,f/.75),u=e*e*(3-2*e);[...$("nT").children].forEach((c,i)=>{const [,x1,y1,x2,y2]=nd[i];c.setAttribute("cx",x1+(x2-x1)*u);c.setAttribute("cy",y1+(y2-y1)*u);});}
+document.querySelectorAll("#segC button").forEach(b=>b.onclick=()=>{C=+b.dataset.s;net();});
+net();
+render();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

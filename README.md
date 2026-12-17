@@ -16,6 +16,7 @@ Model assumptions: block latencies are the (#) labels on the NeuronCore diagram;
 ## Other pages and RTL
 
 - `design_b.html`: an animated explainer of design B (one mux per core). It covers the token walk, the slack timeline, A vs B, and the measured 500 MHz results.
+- `design_c_datapath.html`: an animated datapath of Design C (fixed wires, P h' blocks per core). It covers how a chosen network becomes wires at build time, one spike vector feeding every core, and a cycle-by-cycle view of one core for P = 1, 2, 4 and 8.
 - `scaling.html`: charts of size vs N and S, cycles per step vs spikes K and synapses S, and the clock speed each build reached. Measured Vivado/xsim points are plotted over model lines.
 - The spike-delivery RTL is in `rtl/`, the xsim testbench in `sim/`, and the Vivado scripts in `synth/`.
 - Results are in `results/results.md` (synthesis) and `results/timing_400_500.md` (400/500 MHz place and route).
